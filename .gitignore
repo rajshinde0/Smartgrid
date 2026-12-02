@@ -41,3 +41,6 @@ package.json
 presentation/slide-*.png
 presentation/*.pdf
 smartgrid-x.zip
+
+# Hand-off briefs for external tools. Working notes, not part of the project.
+handoff/
