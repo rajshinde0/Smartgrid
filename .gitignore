@@ -7,6 +7,9 @@ data/
 *.pkl
 *.joblib
 
+# ---- Office lock files (WPS/Word/PowerPoint leave these while a file is open)
+~$*
+
 # ---- OS / editor junk ----
 __MACOSX/
 __MACOSX
