@@ -14,10 +14,13 @@
  *   quantitative is typed here. A slide once said "49 decisions" the moment a
  *   fiftieth was logged; that is the failure this prevents.
  *
- * Palette and type are the project's own (src/viz.py, and the same Georgia /
- * Calibri / Consolas trio the Word report uses), so slide furniture, embedded
- * figures and the written report read as one system. Self-contained: no theme
- * helper outside the repository, because a hard-coded path to someone's home
+ * Design follows the institute's course-project template, sampled from the
+ * reference deck in presentation/reference ppt/: white content slides, a tinted
+ * title slide, the logo top-left, a centred navy serif heading, and a
+ * full-bleed blue bar carrying the institute line. The embedded figures keep
+ * the project's own categorical palette -- they are data, and recolouring them
+ * to match slide furniture would misreport it. Self-contained: no theme helper
+ * outside the repository, because a hard-coded path into someone's home
  * directory is not a build.
  */
 
@@ -31,11 +34,14 @@ const OUT = process.env.DECK_OUT || path.join(__dirname, "SMARTGRID-X.pptx");
 
 // Roll numbers and PRNs as recorded in the SY IoT project report; Rajwardhan's
 // PRN and the Div/Batch from the DAA course-project title slide.
+// Roll numbers, PRNs and the e-mail convention are taken from the team's other
+// course-project decks. Rajwardhan's address follows the same
+// firstname.lastname24@vit.edu pattern as the other three.
 const TEAM = [
-  { roll: "12", name: "Gaurav Shende", prn: "12410593" },
-  { roll: "13", name: "Rivan Shetty", prn: "12411956" },
-  { roll: "17", name: "Gandharv Shinde", prn: "12411105" },
-  { roll: "18", name: "Rajwardhan Shinde", prn: "12414561" },
+  { roll: "12", name: "Gaurav Shende", prn: "12410593", email: "gaurav.shende24@vit.edu" },
+  { roll: "13", name: "Rivan Shetty", prn: "12411956", email: "rivan.shetty24@vit.edu" },
+  { roll: "17", name: "Gandharv Shinde", prn: "12411105", email: "gandharv.shinde24@vit.edu" },
+  { roll: "18", name: "Rajwardhan Shinde", prn: "12414561", email: "rajwardhan.shinde24@vit.edu" },
 ];
 
 const DIV = "CS-K";
@@ -48,27 +54,42 @@ const COURSE_LINE_1 = "DATA SCIENCE_PPT FOR";
 const COURSE_LINE_2 = "COURSE PROJECT EXAMINATION - 2026";
 const DEPARTMENT = "Department of Computer Engineering, VIT, Pune-37";
 
-// src/viz.py, plus the deep green the dashboard draws measured power in.
-const INK = "0B0B0B";
-const INK_2 = "52514E";
-const INK_3 = "898781";
-const SURFACE = "FCFCFB";
-const RULE = "E1E0D9";
-const DEEP = "204537";
+// The institute's presentation template, sampled from the reference deck in
+// presentation/reference ppt/: white content slides, a tinted title slide, a
+// navy centred heading, and a full-bleed blue footer bar carrying the institute
+// line. The embedded figures keep the project's own categorical palette -- they
+// are data, and recolouring them to match slide furniture would misreport it.
+const PAGE = "FFFFFF";          // content-slide ground
+const TINT = "E9F1F4";          // title slide, and card fills
+const NAVY = "0E293C";          // slide headings
+const INK = "1B2937";           // body text
+const INK_2 = "41566B";         // secondary text
+const INK_3 = "7C8C99";         // captions and slide numbers
+const BAR = "25A2FF";           // the institute footer bar
+const TEAL = "1F8A9D";          // the template's accent
+const RULE = "C9D6DE";
+const DEEP = NAVY;              // kept as a name used throughout below
 const WARN = "C9900F";
-const CRIT = "D03B3B";
+const CRIT = "C0392B";
 
-const HEAD = "Georgia";
-const BODY = "Calibri";
-const MONO = "Consolas";
+// The template is set in a serif throughout. Times New Roman is on every
+// Windows and Office install, so the deck cannot fall back silently.
+const HEAD = "Times New Roman";
+const BODY = "Times New Roman";
+const MONO = "Times New Roman";
+
+const LOGO = path.join(__dirname, "assets", "vit_logo.png");
+const INSTITUTE = "BRACT’S, Vishwakarma Institute of Technology, Pune-37";
+const BAR_H = 0.25;
 
 const W = 13.333;
 const H = 7.5;
 const M = 0.62;              // side margin
 const CONTENT_W = W - 2 * M;
 
-// The institute's own footer line, as on the VIT course-project template.
-const FOOTER = DEPARTMENT;
+// Superseded by the institute bar; kept because DEPARTMENT still names the
+// department line used on the title slide's Institute field.
+const FOOTER = INSTITUTE;
 
 function figure(name) {
   const p = path.join(ROOT, "figures", name);
@@ -133,14 +154,22 @@ pres.subject = "Occupancy-aware energy-waste and anomaly analysis of I-BLEND";
 let count = 0;
 const TOTAL = 19;
 
-/** The three-band meter mark: the dashboard's NORMAL / WARNING / ANOMALY bands. */
-function meterMark(slide, x, y) {
-  const bands = [[0.46, DEEP], [0.13, WARN], [0.07, CRIT]];
-  let cursor = x;
-  for (const [w, color] of bands) {
-    slide.addShape(pres.ShapeType.rect, { x: cursor, y, w, h: 0.045, fill: { color }, line: { none: true } });
-    cursor += w + 0.035;
-  }
+/** The institute logo, top-left on every slide, at its own aspect ratio. */
+function logo(slide) {
+  const { width, height } = pngSize(LOGO);
+  const w = 0.62;
+  slide.addImage({ path: LOGO, x: 0.3, y: 0.14, w, h: w * height / width });
+}
+
+/** Full-bleed blue bar carrying the institute line, on every slide. */
+function instituteBar(slide) {
+  slide.addShape(pres.ShapeType.rect, {
+    x: 0, y: H - BAR_H, w: W, h: BAR_H, fill: { color: BAR }, line: { none: true },
+  });
+  slide.addText(INSTITUTE, {
+    x: 0, y: H - BAR_H, w: W, h: BAR_H, align: "center", valign: "middle",
+    fontFace: BODY, fontSize: 12, bold: true, color: "FFFFFF",
+  });
 }
 
 /**
@@ -149,39 +178,31 @@ function meterMark(slide, x, y) {
  */
 function frame(slide, { act, title, takeaway }) {
   count += 1;
-  slide.background = { color: SURFACE };
-  meterMark(slide, M, 0.3);
+  slide.background = { color: PAGE };
+  logo(slide);
 
-  slide.addText(act.toUpperCase(), {
-    x: M, y: 0.42, w: CONTENT_W - 1.6, h: 0.26,
-    fontFace: MONO, fontSize: 10, color: INK_3, charSpacing: 1.4,
-  });
-  slide.addText(`${String(count).padStart(2, "0")} / ${TOTAL}`, {
-    x: W - M - 1.5, y: 0.42, w: 1.5, h: 0.26, align: "right",
-    fontFace: MONO, fontSize: 10, color: INK_3,
-  });
-
+  // The template centres the heading between the margins. The logo occupies
+  // the top-left, so the heading box starts clear of it and is centred on the
+  // slide rather than on the remaining space.
   slide.addText(title, {
-    x: M, y: 0.72, w: CONTENT_W, h: 0.58,
-    fontFace: HEAD, fontSize: 25, bold: true, color: INK, valign: "top",
-  });
-  slide.addShape(pres.ShapeType.rect, {
-    x: M, y: 1.36, w: CONTENT_W, h: 0.014, fill: { color: DEEP }, line: { none: true },
+    x: 1.15, y: 0.2, w: W - 2.3, h: 0.82, align: "center", valign: "middle",
+    fontFace: HEAD, fontSize: 30, bold: true, color: NAVY,
   });
 
-  let y = 1.52;
+  let y = 1.16;
   if (takeaway) {
     slide.addText(takeaway, {
-      x: M, y, w: CONTENT_W, h: 0.62,
-      fontFace: BODY, fontSize: 14.5, color: INK_2, valign: "top", lineSpacingMultiple: 1.1,
+      x: M, y, w: CONTENT_W, h: 0.64,
+      fontFace: BODY, fontSize: 15, color: INK_2, valign: "top", lineSpacingMultiple: 1.06,
     });
-    y += 0.72;
+    y += 0.74;
   }
 
-  slide.addText(FOOTER, {
-    x: M, y: H - 0.46, w: CONTENT_W, h: 0.26,
-    fontFace: BODY, fontSize: 9, color: INK_3,
+  slide.addText(`${count}`, {
+    x: W - 0.95, y: H - BAR_H - 0.32, w: 0.6, h: 0.26, align: "right",
+    fontFace: BODY, fontSize: 11, color: INK_3,
   });
+  instituteBar(slide);
   return y;
 }
 
@@ -189,13 +210,13 @@ function frame(slide, { act, title, takeaway }) {
 function figureSlide({ act, title, takeaway, image, note }) {
   const slide = pres.addSlide();
   const top = frame(slide, { act, title, takeaway });
-  const bottom = H - (note ? 0.92 : 0.6);
+  const bottom = H - BAR_H - (note ? 0.62 : 0.2);
   const file = figure(image);
   slide.addImage({ path: file, ...fitted(file, { x: M, y: top, w: CONTENT_W, h: bottom - top }) });
   if (note) {
     slide.addText(note, {
-      x: M, y: H - 0.86, w: CONTENT_W, h: 0.3,
-      fontFace: BODY, fontSize: 10, italic: true, color: INK_3,
+      x: M, y: H - BAR_H - 0.58, w: CONTENT_W, h: 0.34, align: "center",
+      fontFace: BODY, fontSize: 11.5, italic: true, color: INK_3,
     });
   }
   return slide;
@@ -217,7 +238,7 @@ function statementSlide({ act, title, takeaway, points }) {
         paraSpaceAfter: 15, lineSpacingMultiple: 1.14,
       },
     })),
-    { x: M + 0.1, y: top + 0.1, w: CONTENT_W - 0.2, h: H - top - 0.95, valign: "middle" },
+    { x: M + 0.25, y: top + 0.1, w: CONTENT_W - 0.5, h: H - top - BAR_H - 0.35, valign: "middle" },
   );
   return slide;
 }
@@ -228,7 +249,7 @@ function tableSlide({ act, title, takeaway, head, rows, note, colW }) {
   const top = frame(slide, { act, title, takeaway });
   const header = head.map((h) => ({
     text: h,
-    options: { fontFace: BODY, fontSize: 12, bold: true, color: INK_2, fill: { color: "F2F2EE" } },
+    options: { fontFace: BODY, fontSize: 13, bold: true, color: NAVY, fill: { color: TINT } },
   }));
   // Numerals get the mono face and right alignment so columns line up; words
   // stay in the body face, left aligned. Deciding by content rather than by
@@ -254,7 +275,7 @@ function tableSlide({ act, title, takeaway, head, rows, note, colW }) {
   const tableTop = top + 0.14;
   slide.addTable([header, ...body], {
     x: M, y: tableTop, w: CONTENT_W, colW,
-    border: { type: "solid", color: RULE, pt: 0.75 },
+    border: { type: "solid", color: RULE, pt: 1 },
     rowH, valign: "middle", margin: 0.1,
   });
   if (note) {
@@ -274,73 +295,65 @@ const f2 = (n) => n.toFixed(2);
 const f3 = (n) => n.toFixed(3);
 
 // ---------------------------------------------------------------------------
-// 1 — Title slide, in the institute's prescribed format
+// 1 — Title slide, in the institute's template
 // ---------------------------------------------------------------------------
-// Laid out to match the VIT course-project title slide: logo top-left, the
-// examination banner beside it, project title, the Branch/Group/Day/Date line,
-// the guide, the members table, and the three institute lines at the foot.
-// Geometry follows the DAA course-project deck so the two read as one format.
+// Follows the reference deck in presentation/reference ppt/: tinted ground,
+// logo top-left, the project name large and centred, then Course / Institute /
+// Guide, the members table, and the institute bar.
 {
   count += 1;
   const slide = pres.addSlide();
-  slide.background = { color: "FFFFFF" };
+  slide.background = { color: TINT };
+  logo(slide);
 
-  slide.addImage({ path: path.join(__dirname, "assets", "vit_logo.png"),
-    x: 0.26, y: 0.14, w: 1.1, h: 1.1 / 1.208 });
-
-  slide.addText([
-    { text: COURSE_LINE_1, options: { breakLine: true } },
-    { text: COURSE_LINE_2 },
-  ], {
-    x: 1.62, y: 0.2, w: 11.2, h: 0.86, align: "center",
-    fontFace: "Baskerville Old Face", fontSize: 21, bold: true, color: INK,
-    lineSpacingMultiple: 1.08,
+  slide.addText("SMARTGRID-X", {
+    x: 1.15, y: 0.26, w: W - 2.3, h: 1.0, align: "center", valign: "middle",
+    fontFace: HEAD, fontSize: 48, bold: true, color: NAVY,
+  });
+  slide.addText("Occupancy-aware energy-waste and anomaly analysis of the I-BLEND campus dataset", {
+    x: 0.9, y: 1.3, w: W - 1.8, h: 0.5, align: "center",
+    fontFace: HEAD, fontSize: 22, color: INK,
   });
 
-  slide.addText(
-    "PROJECT TITLE :-  SMARTGRID-X  (Occupancy-aware energy-waste and anomaly analysis of the I-BLEND campus dataset)",
-    { x: 0.62, y: 1.24, w: 12.1, h: 0.78, align: "center",
-      fontFace: BODY, fontSize: 19, bold: true, color: DEEP, lineSpacingMultiple: 1.06 });
+  const field = (label, value) => ([
+    { text: `${label}  `, options: { bold: true, color: NAVY } },
+    { text: value, options: { color: INK } },
+  ]);
+  const br = { text: "", options: { breakLine: true } };
+  slide.addText([
+    ...field("Course:", "MD3135 Data Science"), br,
+    ...field("Institute:", "Computer Engineering  ·  Vishwakarma Institute of Technology"), br,
+    ...field("Guide:", GUIDE), br,
+    ...field("Div / Batch / Group:", `${DIV}  ·  ${BATCH}  ·  ${GROUP_NO}`),
+    { text: `          Date: ${EXAM_DATE}`, options: { color: INK_2 } },
+  ], {
+    x: M + 0.1, y: 2.02, w: CONTENT_W - 0.2, h: 1.4,
+    fontFace: BODY, fontSize: 16, lineSpacingMultiple: 1.12, valign: "top",
+  });
 
-  slide.addText(
-    `Branch Div :- ${DIV}          GROUP No :- ${GROUP_NO}          Day : ${EXAM_DAY}          Date :- ${EXAM_DATE}`,
-    { x: 0.62, y: 2.12, w: 12.1, h: 0.36, align: "center",
-      fontFace: BODY, fontSize: 17, color: INK });
-
-  slide.addText(`Project Guide : ${GUIDE}`, {
-    x: 0.62, y: 2.54, w: 12.1, h: 0.36, align: "center",
-    fontFace: BODY, fontSize: 17, color: INK });
-
-  const headRow = ["Sr. No.", "Roll No.", "Name", "Div", "Batch", "PRN"].map((h) => ({
+  const head = ["Sr", "Name", "Roll No", "PRN", "E-mail"].map((h) => ({
     text: h,
-    options: { fontFace: BODY, fontSize: 14, bold: true, color: INK, align: "center",
-               fill: { color: "F2F2EE" } },
+    options: { fontFace: BODY, fontSize: 14, bold: true, color: NAVY,
+               align: "center", fill: { color: TINT } },
   }));
-  const memberRows = TEAM.map((m, i) =>
-    [String(i + 1), m.roll, m.name, DIV, BATCH, m.prn].map((cell, j) => ({
+  const rows = TEAM.map((m, i) =>
+    [String(i + 1), m.name, m.roll, m.prn, m.email].map((cell, j) => ({
       text: cell,
-      options: { fontFace: j === 2 ? BODY : MONO, fontSize: 14,
-                 align: j === 2 ? "left" : "center", color: INK },
+      options: { fontFace: BODY, fontSize: 13.5, color: INK,
+                 align: j === 1 ? "left" : "center" },
     })));
-  slide.addTable([headRow, ...memberRows], {
-    x: 1.42, y: 3.08, w: 10.49, colW: [1.15, 1.25, 3.64, 1.15, 1.2, 2.1],
-    rowH: 0.44, valign: "middle", margin: 0.08,
-    border: { type: "solid", color: "9A9A93", pt: 1 },
+  slide.addTable([head, ...rows], {
+    x: M, y: 3.56, w: CONTENT_W, colW: [0.75, 3.2, 1.3, 1.85, 4.99],
+    rowH: 0.56, valign: "middle", margin: 0.08,
+    border: { type: "solid", color: NAVY, pt: 1 },
   });
 
-  slide.addText("BRACT’S, Vishwakarma Institute of Technology, Pune-37", {
-    x: 0.17, y: 6.14, w: 13.0, h: 0.4, align: "center",
-    fontFace: "Arial", fontSize: 19, bold: true, color: DEEP });
-  slide.addText([
-    { text: "(An Autonomous Institute affiliated to Savitribai Phule Pune University)", options: { breakLine: true } },
-    { text: "(NBA and NAAC accredited, ISO 21001:2018 certified)" },
-  ], {
-    x: 0.17, y: 6.56, w: 12.92, h: 0.62, align: "center",
-    fontFace: "Arial", fontSize: 13, bold: true, color: INK_2, lineSpacingMultiple: 1.1 });
+  slide.addText(
+    "Dataset: I-BLEND (Rashid, Singh & Singh, Scientific Data 2019)  ·  IIIT Delhi  ·  February 2014 – November 2017",
+    { x: M, y: 6.6, w: CONTENT_W, h: 0.3, align: "center",
+      fontFace: BODY, fontSize: 12.5, italic: true, color: INK_2 });
 
-  slide.addText("01", {
-    x: W - 0.8, y: H - 0.42, w: 0.48, h: 0.22, align: "right",
-    fontFace: "Times New Roman", fontSize: 9, color: "637080" });
+  instituteBar(slide);
 }
 
 // ---------------------------------------------------------------------------
@@ -513,40 +526,49 @@ statementSlide({
 {
   count += 1;
   const slide = pres.addSlide();
-  slide.background = { color: SURFACE };
-  meterMark(slide, M, 1.6);
+  slide.background = { color: TINT };
+  logo(slide);
+
   slide.addText("What we would do next", {
-    x: M, y: 1.82, w: CONTENT_W, h: 0.7,
-    fontFace: HEAD, fontSize: 34, bold: true, color: DEEP,
+    x: 1.15, y: 0.2, w: W - 2.3, h: 0.82, align: "center", valign: "middle",
+    fontFace: HEAD, fontSize: 30, bold: true, color: NAVY,
   });
-  slide.addShape(pres.ShapeType.rect, {
-    x: M, y: 2.62, w: CONTENT_W, h: 0.014, fill: { color: RULE }, line: { none: true },
-  });
-  // No trailing "\n" on a bulleted run: pptxgenjs reads the break as the end of
-  // a paragraph and emits an extra, empty bullet after every line.
+  // No trailing newline on a bulleted run: pptxgenjs reads the break as the end
+  // of a paragraph and emits an extra, empty bullet after every line.
+  const bullet = { bullet: { characterCode: "2022", indent: 20 }, breakLine: true };
   slide.addText([
-    { text: "A site audit on the two worst buildings, to separate essential load from avoidable load.", options: { bullet: { characterCode: "2022", indent: 20 }, breakLine: true } },
-    { text: "A detector that refits as the campus grows, rather than one fixed baseline.", options: { bullet: { characterCode: "2022", indent: 20 }, breakLine: true } },
-    { text: "Setback schedules where the cooling share is identifiable and large.", options: { bullet: { characterCode: "2022", indent: 20 } } },
+    { text: "A site audit on the two worst buildings, to separate essential load from avoidable load.", options: bullet },
+    { text: "A detector that refits as the campus grows, rather than one fixed baseline.", options: bullet },
+    { text: "Setback schedules where the cooling share is identifiable and large.", options: { bullet: bullet.bullet } },
   ], {
-    x: M + 0.1, y: 2.86, w: CONTENT_W - 0.2, h: 1.6,
-    fontFace: BODY, fontSize: 16, color: INK, paraSpaceAfter: 13, lineSpacingMultiple: 1.14,
+    x: M + 0.35, y: 1.38, w: CONTENT_W - 0.7, h: 1.7,
+    fontFace: BODY, fontSize: 17, color: INK, paraSpaceAfter: 13, lineSpacingMultiple: 1.14,
   });
   slide.addText(
-    `${FACTS.decisions} logged decisions · ${FACTS.testFunctions} test functions · ${FACTS.figures} figures · ${FACTS.resultTables} result tables · every number generated from executed code`,
-    { x: M, y: 4.76, w: CONTENT_W, h: 0.3, fontFace: MONO, fontSize: 10.5, color: INK_3 });
+    `${FACTS.decisions} logged decisions  ·  ${FACTS.testFunctions} test functions  ·  ${FACTS.figures} figures  ·  ${FACTS.resultTables} result tables  ·  every number generated from executed code`,
+    { x: M, y: 3.3, w: CONTENT_W, h: 0.3, align: "center",
+      fontFace: BODY, fontSize: 12.5, italic: true, color: INK_2 });
+
   slide.addText("Thank you", {
-    x: M, y: 5.34, w: 6.0, h: 0.5, fontFace: HEAD, fontSize: 22, bold: true, color: INK,
+    x: 1.15, y: 3.92, w: W - 2.3, h: 0.66, align: "center",
+    fontFace: HEAD, fontSize: 28, bold: true, color: NAVY,
   });
   slide.addText([
-    { text: "Repository   ", options: { fontFace: BODY, fontSize: 10.5, color: INK_3 } },
-    { text: "github.com/rajshinde0/Smartgrid\n", options: { fontFace: BODY, fontSize: 11, color: DEEP, hyperlink: { url: "https://github.com/rajshinde0/Smartgrid" } } },
-    { text: "Notebooks   ", options: { fontFace: BODY, fontSize: 10.5, color: INK_3 } },
-    { text: "Run the whole project on Colab", options: { fontFace: BODY, fontSize: 11, color: DEEP, hyperlink: { url: "https://colab.research.google.com/github/rajshinde0/Smartgrid/blob/main/colab/SMARTGRID_X.ipynb" } } },
-  ], { x: W - M - 5.6, y: 5.34, w: 5.6, h: 0.9, align: "right", lineSpacingMultiple: 1.25 });
+    { text: "Repository   ", options: { color: INK_3 } },
+    { text: "github.com/rajshinde0/Smartgrid", options: { color: TEAL, hyperlink: { url: "https://github.com/rajshinde0/Smartgrid" } } },
+    { text: "          Notebooks   ", options: { color: INK_3 } },
+    { text: "Run the whole project on Colab", options: { color: TEAL, hyperlink: { url: "https://colab.research.google.com/github/rajshinde0/Smartgrid/blob/main/colab/SMARTGRID_X.ipynb" } } },
+  ], { x: M, y: 4.62, w: CONTENT_W, h: 0.34, align: "center", fontFace: BODY, fontSize: 13 });
+
   slide.addText(TEAM.map((m) => `${m.name} (${m.roll})`).join("   ·   "), {
-    x: M, y: H - 0.5, w: CONTENT_W, h: 0.26, fontFace: BODY, fontSize: 9.5, color: INK_3,
+    x: M, y: 5.24, w: CONTENT_W, h: 0.3, align: "center",
+    fontFace: BODY, fontSize: 13, color: INK_2,
   });
+  slide.addText(`${count}`, {
+    x: W - 0.95, y: H - BAR_H - 0.32, w: 0.6, h: 0.26, align: "right",
+    fontFace: BODY, fontSize: 11, color: INK_3,
+  });
+  instituteBar(slide);
 }
 
 // ---------------------------------------------------------------------------
