@@ -211,21 +211,42 @@ are **flagged**, never dropped, and every table reports its coverage.
 
 ## 5. Slide-by-slide anchors
 
-The deck is 13 slides. One number or idea per slide:
+Nineteen slides for a fifteen-minute slot — roughly 45 seconds each. One number
+or idea per slide. Build it with `node presentation/build_deck.js`.
 
-1. **Cover** — title, team, course.
-2. **Buildings use power when nobody is there** — the premise. 7 buildings, Feb 2014 – Nov 2017, ~195,400 ten-minute intervals each.
-3. **What the cleaning found** — the usable-% table. Lead with Lecture at 18.9% to show the data was actually inspected.
-4. **What a normal day looks like** — the daily profile. Power does not fall to zero overnight; that gap is the whole project.
-5. **The headline** — 62–85%, two independent routes (intensity ratio and base load).
-6. **Is the headline robust?** — the 0–20% sensitivity curve. The ranking never moves.
-7. **Does it match anyone else?** — Academic's out-of-hours share 55.3% against ~56% published for commercial buildings.
-8. **Can we predict it?** — models A–F, MAE improves by ~0.5 kW, R² ≈ 0. Answer: barely.
-9. **Can we detect it automatically?** — the four framings, and why the fixed threshold was unfair.
-10. **How much is air conditioning?** — 1–9%. Therefore schedules.
-11. **Forecasting** *(new — add this slide)* — persistence wins; the target is 18–96% zeros; the comparison is the contribution.
-12. **Limitations** — occupancy is device counts not people; Lecture's coverage; concept drift; the boundary base temperatures.
-13. **Closing / team.**
+**Opening**
+
+1. **Cover** — the one-sentence finding, before any method. Team, course.
+2. **Buildings use power when nobody is there** — seven buildings, Feb 2014 – Nov 2017, about 195,400 ten-minute intervals each.
+
+**The data, and what was wrong with it**
+
+3. **The problem we hit immediately** — occupancy never reads zero, so the question was re-specified around a relative threshold. *This is where the examiner learns you read your own data.*
+4. **Cleaning: what we found** — Lecture usable in 18.9% of intervals; negative power factor is a sign convention, not corruption.
+5. **The judgement call that mattered most** — 25,501 hours of exact zeros. Dead meter or switched-off building? Identical in data, opposite in meaning.
+6. **What a normal day looks like** — power does not fall to zero overnight. That gap is the whole project.
+
+**The finding**
+
+7. **The headline** — Lecture 85%, Library 62%. Quote the intensity ratio, not only the energy share.
+8. **Is the headline robust?** — the 0–20% sensitivity curve. The ranking never moves.
+9. **The same number, a second way** — Model A's intercept against the 02:00–06:00 median. Largest disagreement 51.3%, reported not hidden.
+10. **Does it match anyone else?** — 55.3% and 55.0% against Masoso & Grobler's published 56%. **The credibility slide.**
+
+**The follow-up questions**
+
+11. **Can occupancy predict power?** — models A–F. R² ≈ 0. Barely, and that is the finding.
+12. **What shapes does a day take?** — PCA on daily load profiles, then k-means. Covers the dimensionality-reduction unit.
+13. **Can waste be detected automatically?** — the two detectors on injected anomalies with known positions.
+14. **The same comparison, four ways** — the table. Fixed threshold −0.014, matched budget +0.002, ROC +0.020, waste recall +0.055. **The methodological point of the project.**
+15. **How much is air conditioning?** — 1.1–9.0%. Therefore schedules, not thermostats.
+16. **Can we forecast tomorrow's waste?** — the table. Persistence selected everywhere; the target is 18–96% zeros; the comparison is the contribution.
+
+**Closing**
+
+17. **Something we found without looking** — campus consumption grew 32–48%, which also limits the detector.
+18. **Limitations, stated before being asked** — device counts not people; Lecture's coverage; two base temperatures on the scan boundary; measured is not avoidable.
+19. **What we would do next** — site audit, a refitting detector, setback schedules. Team and links.
 
 ---
 

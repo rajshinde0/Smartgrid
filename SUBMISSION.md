@@ -46,7 +46,7 @@ So the waste is a scheduling and controls problem, not a thermostat problem.
 |---|---|
 | `docs/PROJECT_SUMMARY.md` | **Start here.** The whole project in ~5,800 words, with the figures. |
 | `docs/PROJECT_REPORT.md` | The master document: 14 sections, ~30,900 words, every number generated from executed code. |
-| `presentation/SMARTGRID-X.pptx` | The 13-slide deck. |
+| `presentation/SMARTGRID-X.pptx` | The 19-slide deck, built by `presentation/build_deck.js`. |
 | `notebooks/` | Nine executed notebooks — the analysis itself. |
 | `notebooks/src_py/` | The percent-format source each notebook is built from. |
 | `src/` | 17 analysis modules imported by every notebook. |
