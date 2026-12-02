@@ -2,7 +2,8 @@
 
     python tools/make_docx.py                      # the full report
     python tools/make_docx.py --study              # the presentation study guide
-    python tools/make_docx.py --in X.md --out Y.docx
+    python tools/make_docx.py --contributions      # the individual-contributions note
+    python tools/make_docx.py --in X.md --out Y.docx [--plain]
 
 Why a converter and not pandoc: pandoc is not installed on the machine this
 project is built on, and adding a binary dependency to hand in one file is a bad
@@ -204,9 +205,13 @@ def write_inline(paragraph, text: str, *, size: Pt, colour=INK,
 # Block Markdown
 # --------------------------------------------------------------------------
 class Renderer:
-    def __init__(self, doc: Document, *, body_pt: float = 10.5):
+    def __init__(self, doc: Document, *, body_pt: float = 10.5,
+                 skip_h1: bool = True):
         self.doc = doc
         self.body = Pt(body_pt)
+        # With a cover page the H1 is already shown there, so it is dropped.
+        # Without one (a short standalone document) it is the page's title.
+        self.skip_h1 = skip_h1
         self.figures = 0
         self.tables = 0
         self.missing_images: list[str] = []
@@ -223,6 +228,18 @@ class Renderer:
             p.alignment = align
         write_inline(p, text, size=size or self.body, colour=colour,
                      base_italic=italic, base_bold=bold, font=font)
+        return p
+
+    def title(self, text: str):
+        """The document's own name, when there is no cover page to carry it."""
+        p = self.doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(9)
+        run = p.add_run(re.sub(r"[*`]", "", text))
+        run.font.name = SANS_FONT
+        run.font.size = Pt(22)
+        run.font.bold = True
+        run.font.color.rgb = DEEP
+        para_border(p, bottom=RULE, size=8)
         return p
 
     def heading(self, level: int, text: str):
@@ -368,7 +385,11 @@ class Renderer:
                 flush()
                 level, title = len(m.group(1)), m.group(2)
                 if level == 1:
-                    i += 1          # the H1 is the cover page, built separately
+                    if self.skip_h1:
+                        i += 1      # already shown on the cover page
+                        continue
+                    self.title(title)
+                    i += 1
                     continue
                 self.heading(level, title)
                 i += 1
@@ -585,16 +606,17 @@ def footer_page_numbers(doc: Document, label: str) -> None:
 
 def build(source: Path, dest: Path, *, title: str, subtitle: str,
           meta: list[tuple[str, str]], links: list[tuple[str, str]],
-          footer: str) -> Renderer:
+          footer: str, cover_page: bool = True) -> Renderer:
     doc = Document()
     style_document(doc)
-    cover(doc, title=title, subtitle=subtitle, meta=meta,
-          team=[("1", "12", "Gaurav Shende", "12410593"),
-                ("2", "13", "Rivan Shetty", "12411956"),
-                ("3", "17", "Gandharv Shinde", "12411105"),
-                ("4", "18", "Rajwardhan Shinde", "12414561")],
-          links=links)
-    renderer = Renderer(doc)
+    if cover_page:
+        cover(doc, title=title, subtitle=subtitle, meta=meta,
+              team=[("1", "12", "Gaurav Shende", "12410593"),
+                    ("2", "13", "Rivan Shetty", "12411956"),
+                    ("3", "17", "Gandharv Shinde", "12411105"),
+                    ("4", "18", "Rajwardhan Shinde", "12414561")],
+              links=links)
+    renderer = Renderer(doc, skip_h1=cover_page)
     renderer.render(source.read_text(encoding="utf-8"))
     footer_page_numbers(doc, footer)
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -609,6 +631,14 @@ REPORT = dict(
     subtitle="Occupancy-aware energy-waste and anomaly analysis of the "
              "I-BLEND campus dataset",
     footer="SMARTGRID-X · Project report",
+)
+CONTRIBUTIONS = dict(
+    source=ROOT / "docs/CONTRIBUTIONS.md",
+    dest=ROOT / "docs/SMARTGRID-X-Contributions.docx",
+    title="Individual Contributions",
+    subtitle="SMARTGRID-X — who did what, and what it produced",
+    footer="SMARTGRID-X · Individual contributions",
+    cover_page=False,          # one page; a cover and a TOC would swamp it
 )
 STUDY = dict(
     source=ROOT / "docs/PRESENTATION_STUDY_GUIDE.md",
@@ -630,11 +660,17 @@ LINKS = [("Repository", "https://github.com/rajshinde0/Smartgrid"),
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--study", action="store_true", help="convert the study guide")
+    ap.add_argument("--contributions", action="store_true",
+                    help="convert the individual-contributions note")
+    ap.add_argument("--plain", action="store_true",
+                    help="no cover page or table of contents")
     ap.add_argument("--in", dest="src", type=Path, help="any Markdown file")
     ap.add_argument("--out", dest="out", type=Path, help="destination .docx")
     args = ap.parse_args(argv)
 
-    spec = dict(STUDY if args.study else REPORT)
+    spec = dict(CONTRIBUTIONS if args.contributions else STUDY if args.study else REPORT)
+    if args.plain:
+        spec["cover_page"] = False
     if args.src:
         spec["source"] = args.src
         spec["dest"] = args.out or args.src.with_suffix(".docx")
