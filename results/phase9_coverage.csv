@@ -1,0 +1,8 @@
+building,days_available,days_covered,days_dropped_coverage,days_with_low_occupancy,days_dropped_history,days_eligible,n_train,n_validation,n_test,forecast_date,forecast_kwh,forecast_status,selected_model,ridge_alpha,evaluated_days,zero_waste_day_pct
+Academic,1357,1215,142,346,95,1120,784,167,169,2017-11-04 00:00:00+05:30,0.0,Available,Persistence,100.0,169.0,75.7
+Boys_Hostel,1357,813,544,80,173,640,448,95,97,2017-11-04 00:00:00+05:30,0.0,Available,Persistence,100.0,97.0,95.9
+Girls_Hostel,1357,793,564,91,189,604,422,90,92,2017-11-04 00:00:00+05:30,0.0,Available,Persistence,0.1,92.0,92.4
+Mess,1357,1083,274,667,136,947,662,142,143,2017-11-04 00:00:00+05:30,0.0,Available,Persistence,0.1,143.0,48.3
+Library,1357,818,539,668,144,674,471,101,102,2017-11-04 00:00:00+05:30,0.0,Available,Persistence,10.0,102.0,17.6
+Lecture,1356,11,1345,10,11,0,0,0,0,2017-11-04 00:00:00+05:30,,Insufficient eligible days for chronological evaluation,,,,
+Facilities,1213,1021,192,0,118,903,632,135,136,2017-11-04 00:00:00+05:30,0.0,Available,Persistence,0.1,136.0,100.0

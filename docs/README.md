@@ -36,7 +36,7 @@ Where to enter it, depending on what you want:
 |---|---|
 | The finding, in one page | §1 Abstract, then §8 Headline findings |
 | Whether to believe it | §4 Data quality, §10 Limitations |
-| Why it was done this way | §7 Decision log — 51 entries, every judgement call |
+| Why it was done this way | §7 Decision log — 53 entries, every judgement call |
 | To run it yourself | §13 How to reproduce |
 | The anomaly experiment | §9 |
 | Course mapping (Units I–VI, Tutorials 1–8) | §12 |
@@ -87,5 +87,5 @@ occupancy cutoff, and the data forced a per-building relative one.
   rules the project follows.
 - **`../results/`** — 50 CSV tables, the machine-readable form of everything in
   §6 and §8. `decision_log.csv` is §7.
-- **`../figures/`** — all 47 figures. Every one is referenced by the report, and
+- **`../figures/`** — all 49 figures. Every one is referenced by the report, and
   `07_final.ipynb` fails if a reference is ever broken.

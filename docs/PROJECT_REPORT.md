@@ -912,6 +912,24 @@ parquet, or file over 50 MB has been staged for commit.
 **Notebook:** `notebooks/07_final.ipynb`.
 <!-- END:method_phase7 -->
 
+<!-- BEGIN:method_phase9 -->
+#### Next-day waste forecast: target and evaluation
+
+Daily waste is observed kWh during the published low-occupancy intervals. A
+local day needs at least 100 usable ten-minute readings. We assume the published
+full-record occupancy cutoff was known. Missing days remain gaps. The predictors
+are yesterday and last week's waste, trailing weekly and four-week means,
+cyclical weekday and month, and vacation status. At least half of each rolling
+window must be observed. All historical inputs precede the forecast date.
+Partial-day energy is left unscaled.
+
+Each building has chronological training, validation and test partitions. Ridge
+uses training-fold standardization and time-series cross-validation. Validation
+MAE selects among Ridge, a seeded random forest, persistence and seasonal naive.
+Test results measure rolling next-day predictions with fixed model parameters.
+No next-day weather observation enters the forecast.
+<!-- END:method_phase9 -->
+
 ---
 
 ## 6. Results
@@ -2114,6 +2132,79 @@ same one-sided rule. This addresses the caveat Phase 6 had to leave standing --
 that its real-data findings could not be told apart from hot days.
 <!-- END:results_phase8 -->
 
+<!-- BEGIN:results_phase9 -->
+#### Next-day waste forecast: held-out results
+
+Validation selections: Persistence (6).
+
+**How to read these errors.** The target is zero on Boys Hostel 96%, Girls
+Hostel 92%, Academic 76%, Mess 48%, Library 18% of evaluated days. A mostly-zero
+series makes a small mean absolute error cheap, and makes persistence -- carry
+yesterday's value forward -- a strong rule rather than a straw man, which is why
+validation selected it for every building. Read the skill column as improvement
+over copying the same weekday last week, not as evidence that a regression found
+a mechanism.
+
+Excluded from ranking: Facilities. No day in the evaluation window carries
+qualifying low-occupancy energy, so every candidate scores an identical zero
+error. That is an absence of measurable waste, not a perfect forecast.
+
+Ridge beat both baselines on test MAE for 3 of 6 evaluated buildings. Ties or
+higher errors occurred for Boys Hostel, Facilities, Girls Hostel.
+
+Random forest beat both baselines on test MAE for 3 of 6 evaluated buildings.
+Ties or higher errors occurred for Boys Hostel, Facilities, Girls Hostel.
+
+| building | model | n test | mae kwh | rmse kwh | r2 | skill |
+|---|---|---|---|---|---|---|
+| Academic | Persistence | 169 | 37.45 | 113.77 | -0.55 | 0.12 |
+| Academic | Seasonal naive | 169 | 42.67 | 125.61 | -0.89 | 0 |
+| Academic | Ridge | 169 | 35.74 | 90.12 | 0.03 | 0.16 |
+| Academic | Random forest | 169 | 33.36 | 88.40 | 0.07 | 0.22 |
+| Boys_Hostel | Persistence | 97 | 24.04 | 101.61 | 0.24 | 0.53 |
+| Boys_Hostel | Seasonal naive | 97 | 50.88 | 176.19 | -1.28 | 0 |
+| Boys_Hostel | Ridge | 97 | 30.57 | 100.40 | 0.26 | 0.40 |
+| Boys_Hostel | Random forest | 97 | 26.91 | 103.25 | 0.22 | 0.47 |
+| Girls_Hostel | Persistence | 92 | 10.08 | 33.99 | 0.22 | 0.41 |
+| Girls_Hostel | Seasonal naive | 92 | 17.21 | 55.70 | -1.10 | 0 |
+| Girls_Hostel | Ridge | 92 | 11.72 | 33.26 | 0.25 | 0.32 |
+| Girls_Hostel | Random forest | 92 | 12.23 | 33.97 | 0.22 | 0.29 |
+| Mess | Persistence | 143 | 31.75 | 62.24 | -0.61 | 0.17 |
+| Mess | Seasonal naive | 143 | 38.06 | 68.65 | -0.96 | 0 |
+| Mess | Ridge | 143 | 29.78 | 52.19 | -0.13 | 0.22 |
+| Mess | Random forest | 143 | 29.87 | 49.44 | -0.02 | 0.22 |
+| Library | Persistence | 102 | 33.66 | 46.80 | -0.62 | 0.11 |
+| Library | Seasonal naive | 102 | 37.72 | 51.66 | -0.98 | 0 |
+| Library | Ridge | 102 | 29.87 | 39.79 | -0.17 | 0.21 |
+| Library | Random forest | 102 | 30.51 | 41.39 | -0.27 | 0.19 |
+| Facilities | Persistence | 136 | 0 | 0 | - | - |
+| Facilities | Seasonal naive | 136 | 0 | 0 | - | - |
+| Facilities | Ridge | 136 | 0 | 0 | - | - |
+| Facilities | Random forest | 136 | 0 | 0 | - | - |
+
+![Daily measured and forecast low-occupancy energy](../figures/phase9_forecast_vs_actual.png)
+
+*Each building uses its validation-selected model. Gaps denote missing
+evaluation dates.*
+
+![Selected forecast skill relative to seasonal naive](../figures/phase9_skill_by_building.png)
+
+*Positive values indicate smaller held-out MAE. Buildings without a defined
+skill: Lecture, Facilities.*
+
+| building | days available | days dropped coverage | days dropped history | days eligible | days with low occupancy | zero waste day pct | forecast date | forecast kwh | forecast status |
+|---|---|---|---|---|---|---|---|---|---|
+| Academic | 1,357 | 142 | 95 | 1,120 | 346 | 75.70 | 2017-11-04 00:00:00+05:30 | 0 | Available |
+| Boys_Hostel | 1,357 | 544 | 173 | 640 | 80 | 95.90 | 2017-11-04 00:00:00+05:30 | 0 | Available |
+| Girls_Hostel | 1,357 | 564 | 189 | 604 | 91 | 92.40 | 2017-11-04 00:00:00+05:30 | 0 | Available |
+| Mess | 1,357 | 274 | 136 | 947 | 667 | 48.30 | 2017-11-04 00:00:00+05:30 | 0 | Available |
+| Library | 1,357 | 539 | 144 | 674 | 668 | 17.60 | 2017-11-04 00:00:00+05:30 | 0 | Available |
+| Lecture | 1,356 | 1,345 | 11 | 0 | 10 | - | 2017-11-04 00:00:00+05:30 | - | Insufficient eligible days for chronological evaluation |
+| Facilities | 1,213 | 192 | 118 | 903 | 0 | 100 | 2017-11-04 00:00:00+05:30 | 0 | Available |
+
+The last available forecasts tie, so they cannot prioritize buildings.
+<!-- END:results_phase9 -->
+
 ---
 
 ## 7. Decision log
@@ -2178,6 +2269,8 @@ exactly what it would change.
 | 49 | 8 | Models B and C left unchanged; weather added as new models E and F | Add weather to B and C directly; add E and F as separate models; replace B and C entirely | B and C keep their published definitions; E and F are new, and all four are re-fitted on identical rows for the comparison | RQ2 and RQ3 are already answered and verified against B and C. Redefining them would invalidate correct results. Re-fitting all four on the same rows stops the weather comparison being confounded by the 4% of rows that lack a temperature. | RQ2 and RQ3 are unchanged. The 2x2 adds a sharper finding: occupancy is worth +0.107 with weather unknown and +0.078 once known, a 27% shrinkage. |
 | 50 | 8 | Controlling for hour of day in the waste decomposition | Fit power on CDH alone within low-occupancy intervals; add hour-of-day dummies; fit on all intervals and apply the slope | CDH plus hour-of-day dummies, within low-occupancy intervals only | Nearly half of low-occupancy intervals fall between midnight and 6 a.m., when the building is both empty and cool. Without hour dummies the fit confuses 'cooler at night' with 'needs less cooling'. Fitting on all intervals instead would let occupancy-driven load inflate the cooling slope. | R-squared roughly trebles (Academic 0.07 to 0.19) and the fitted slopes turn positive and physically sensible. Two buildings still come out negative and are reported as not identifiable rather than given a number. |
 | 51 | 8 | How temperature is shown on the dashboard | Overlay temperature on the power panel with a second y-axis; colour the power line by temperature; add a third stacked panel sharing the time axis | A third stacked panel, optional, with a dashed line at the building's fitted base temperature | The no-dual-axis rule applies here exactly as it does to watts and people: a shared axis between kilowatts and degrees would invent a correlation the reader could read off the crossing points. The base-temperature line is what turns the panel from 'how hot was it' into 'was it hot enough to matter in this building'. | Presentation only; no number changes. Buildings whose cooling response is not identifiable show that phrase and the reason, never a share. |
+| 52 | 9 | Define daily waste and minimum coverage | Scale partial days, treat gaps as zero, or retain measured energy on covered days | Sum observed kWh under the published occupancy flag on days with at least 100 intervals | Preserve the measured target and separate meter outages from observed zero waste. | Coverage excluded 3600 building-days; 4888 building-days had targets and complete forecast predictors. |
+| 53 | 9 | Admit past waste as a forecast predictor | Retain the explanatory model's feature restrictions or use past waste | Use exact calendar lags and trailing means ending before the forecast date. | Phase 4 asks how schedule and occupancy explain power. Lagged power would absorb that signal and compromise the base-load intercept. Phase 9 asks what happens tomorrow. Past waste is available then, and the forecast makes no causal attribution. | Validation selections: Persistence (6). Ridge beat both baselines on test MAE for 3 of 6 evaluated buildings. Ties or higher errors occurred for Boys Hostel, Facilities, Girls Hostel. Random forest beat both baselines on test MAE for 3 of 6 evaluated buildings. Ties or higher errors occurred for Boys Hostel, Facilities, Girls Hostel. |
 <!-- END:decision_log -->
 
 ---
@@ -2572,6 +2665,12 @@ commissioning problem rather than a sensing problem.
 The Library is the proof that it need not be so: it drops 65% at weekends and
 runs at 62% when nearly empty, the best on campus. Whatever the Library does,
 the others could do.
+
+#### Next-day waste forecasting
+
+Validation selections: Persistence (6). The last available forecasts tie, so
+they cannot prioritize buildings. These estimates quantify low-occupancy demand;
+an audit must establish avoidability.
 
 #### Future scope
 

@@ -288,7 +288,7 @@ precisely because it moved none.
   asserts that none remain.
 - **Never load all 1.6 GB at once.** One meter at a time, in chunks, cached to
   10-minute parquet and reused.
-- **Every judgement call is logged.** Section 7 of the report is a 51-row
+- **Every judgement call is logged.** Section 7 of the report is a 53-row
   decision log: the options considered, the one chosen, why, and what it did to
   the results — including the decisions that made a finding smaller.
 - **Notebooks are committed only after they execute cleanly end to end.**

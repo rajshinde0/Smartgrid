@@ -39,9 +39,9 @@ makes it cheaper to fix.
 One thing was found without being looked for: **campus consumption grew 32–48%
 between 2014 and 2017.**
 
-The project is 9 executed notebooks, 17 analysis modules, 47 figures, 50 result
-tables, a 51-row decision log, 80 regression tests and a 31,500-word report,
-with a five-tab Streamlit dashboard over the top.
+The project is 10 executed notebooks, 18 analysis modules, 49 figures, 55 result
+tables, a 53-row decision log, 89 regression tests and a 33,000-word report,
+with a six-tab Streamlit dashboard over the top.
 
 ---
 
@@ -410,6 +410,45 @@ and any one phase can be re-run alone.
    assertions.
 9. **Phase 8 — Weather.** METAR integration, the physics check, the 2×2 of
    models, and the waste decomposition.
+10. **Phase 9 — Forecasting.** A one-day-ahead forecast of low-occupancy
+    energy, measured against two naive baselines — and honestly reported as not
+    beating them.
+
+### Phase 9, and why its headline is a negative result
+
+Every phase up to 8 looks backwards: it measures waste that already happened.
+Phase 9 asks the operational question instead — *how much will this building
+waste tomorrow?* — so a facilities manager has somewhere to look before the
+meter readings arrive.
+
+The target is each building's daily low-occupancy energy in kWh, which is the
+project's existing waste definition summed over a calendar day. The predictors
+are yesterday's waste, the same weekday last week, trailing 7- and 28-day
+means, cyclical weekday and month, and the vacation flag. Two fitted models
+(ridge and a random forest) compete against two naive rules: **persistence**
+(carry yesterday forward) and **seasonal naive** (same weekday last week).
+Selection is on validation MAE; results are reported on a later test period.
+
+**Persistence was selected for every single building.** Neither fitted model
+earned its place. On the test period the learned models do edge ahead in three
+of five scorable buildings — ridge reaches 29.9 kWh MAE on Library against
+persistence's 33.7 — but that is a post-hoc observation, not what an honest
+selection rule picked.
+
+The reason is in the target, and it is the most important thing to understand
+about this phase: **the target is zero on most days.** Boys Hostel 96% of
+evaluated days, Girls Hostel 92%, Academic 76%, Mess 48%, Library 18%.
+Facilities is zero on *every* day and is excluded from ranking entirely — its
+0.00 kWh error is an absence of measurable waste, not a perfect forecast. On a
+mostly-zero series a small mean absolute error is cheap, and "yesterday was
+zero, so tomorrow is zero" is a genuinely strong rule rather than a straw man.
+
+So Phase 9's contribution is the comparison, not the model. It establishes that
+daily low-occupancy energy at this campus is close to unpredictable beyond
+persistence — which is itself a finding about the waste, namely that it arrives
+in sporadic bursts rather than on a learnable schedule. R² is negative for the
+fitted models on Mess and Library, meaning they do worse than predicting the
+mean. The project reports that rather than tuning until something wins.
 
 ### Two rules that shaped everything
 
@@ -493,7 +532,7 @@ diagram because it imports nothing from the package.
 
 ## The decision log
 
-Section 7 of the report is a **51-row table**, one row per judgement call, with
+Section 7 of the report is a **53-row table**, one row per judgement call, with
 columns for the options considered, the one chosen, the reason, and the effect
 on the results. It is generated from the notebooks like everything else, so a
 decision is recorded where it is made rather than remembered afterwards.
@@ -623,13 +662,17 @@ what any other building does.
 
 ## The dashboard
 
-`streamlit run dashboard/app.py`. Five tabs: **Overview**, **Machine Learning
-Lab**, **Formulas**, **Building comparisons**, and **Methods & data quality**.
+`streamlit run dashboard/app.py`. Six tabs: **Overview**, **Machine Learning
+Lab**, **Formulas**, **Building comparisons**, **Methods & data quality**, and
+**Waste forecast**.
 
 Pick a building and a date range and the Overview gives power, occupancy and
 outdoor temperature on one shared clock, with anomalies flagged and
 low-occupancy periods shaded. The charts are interactive — drag to pan, scroll
-to zoom, hover for the readings, and all three panels move together.
+to zoom, hover for the readings, and all three panels move together. A campus
+schematic sits above them: seven buildings laid out by hand, each carrying its
+own mean power and low-occupancy mean, clickable to switch building. It is a
+diagram rather than a map — the layout is illustrative, not surveyed.
 
 **Published figures are never recomputed.** Everything the dashboard reports as
 a finding comes from the saved parquet and the result CSVs written by the
@@ -647,6 +690,14 @@ power. Nothing in `dashboard/` writes to `results/` or `data/` at all.
 The **Formulas** tab carries the arithmetic behind each number in LaTeX, with
 the building's own coefficients substituted in, so a reader can follow a
 prediction end to end rather than taking it on trust.
+
+The **Waste forecast** tab shows Phase 9: the next-day prediction, the selected
+model's error, measured against forecast across the test period, the
+skill-versus-naive table, and the feature rankings. It reads the published
+`phase9_*` tables and writes nothing. Worth knowing before a demo — every
+building's "tomorrow" forecast reads **0.0 kWh**, because the archive's final
+day genuinely carries no qualifying low-occupancy energy and the selected model
+is persistence. That is correct, and it looks broken.
 
 Three choices worth naming:
 
@@ -744,7 +795,7 @@ quietly:
 | `results/` | 50 CSV tables, including the decision log |
 | `figures/` | 47 charts, every one referenced by the report |
 | `tools/` | Data fetch, derived-cache fetch, notebook build-and-run, the no-data guard |
-| `tests/` | 80 synthetic regression tests — each pins a bug that happened or an invariant the report rests on |
+| `tests/` | 89 synthetic regression tests — each pins a bug that happened or an invariant the report rests on |
 | `colab/SMARTGRID_X.ipynb` | Runs the whole project on a free Colab runtime |
 | `progress.md` | Running log: done, found, next |
 

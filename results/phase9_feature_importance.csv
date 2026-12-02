@@ -1,0 +1,109 @@
+building,model,feature,measure,value
+Academic,Ridge,waste_lag_1d,coefficient_kwh_per_training_sd,11.664879724617235
+Academic,Ridge,waste_lag_7d,coefficient_kwh_per_training_sd,-0.9942562231331274
+Academic,Ridge,waste_roll_7d_mean,coefficient_kwh_per_training_sd,2.7733823210828428
+Academic,Ridge,waste_roll_28d_mean,coefficient_kwh_per_training_sd,3.7444766083607703
+Academic,Ridge,weekday_sin,coefficient_kwh_per_training_sd,-1.671879792077187
+Academic,Ridge,weekday_cos,coefficient_kwh_per_training_sd,0.9743953534901647
+Academic,Ridge,month_sin,coefficient_kwh_per_training_sd,-0.22839309593039211
+Academic,Ridge,month_cos,coefficient_kwh_per_training_sd,-0.8207437976289986
+Academic,Ridge,is_vacation,coefficient_kwh_per_training_sd,4.099664447608136
+Academic,Random forest,waste_lag_1d,impurity_importance,0.35085323281137953
+Academic,Random forest,waste_lag_7d,impurity_importance,0.15420918204004727
+Academic,Random forest,waste_roll_7d_mean,impurity_importance,0.12341523078839574
+Academic,Random forest,waste_roll_28d_mean,impurity_importance,0.13940115509957204
+Academic,Random forest,weekday_sin,impurity_importance,0.0704798013112175
+Academic,Random forest,weekday_cos,impurity_importance,0.04561653563339164
+Academic,Random forest,month_sin,impurity_importance,0.06254299189370897
+Academic,Random forest,month_cos,impurity_importance,0.041393157925812774
+Academic,Random forest,is_vacation,impurity_importance,0.01208871249647454
+Boys_Hostel,Ridge,waste_lag_1d,coefficient_kwh_per_training_sd,13.971569909531302
+Boys_Hostel,Ridge,waste_lag_7d,coefficient_kwh_per_training_sd,-2.6394221846775134
+Boys_Hostel,Ridge,waste_roll_7d_mean,coefficient_kwh_per_training_sd,8.237039452449595
+Boys_Hostel,Ridge,waste_roll_28d_mean,coefficient_kwh_per_training_sd,2.0864380467864523
+Boys_Hostel,Ridge,weekday_sin,coefficient_kwh_per_training_sd,-1.2373888713642558
+Boys_Hostel,Ridge,weekday_cos,coefficient_kwh_per_training_sd,-0.10226412279629578
+Boys_Hostel,Ridge,month_sin,coefficient_kwh_per_training_sd,-2.0312925013118734
+Boys_Hostel,Ridge,month_cos,coefficient_kwh_per_training_sd,1.2876755563292188
+Boys_Hostel,Ridge,is_vacation,coefficient_kwh_per_training_sd,-0.5934277247130392
+Boys_Hostel,Random forest,waste_lag_1d,impurity_importance,0.8764654339626088
+Boys_Hostel,Random forest,waste_lag_7d,impurity_importance,2.300885871446902e-06
+Boys_Hostel,Random forest,waste_roll_7d_mean,impurity_importance,0.034442372790909004
+Boys_Hostel,Random forest,waste_roll_28d_mean,impurity_importance,0.04942361111356087
+Boys_Hostel,Random forest,weekday_sin,impurity_importance,0.020903403598753735
+Boys_Hostel,Random forest,weekday_cos,impurity_importance,0.00790107321406219
+Boys_Hostel,Random forest,month_sin,impurity_importance,0.0023039553639662524
+Boys_Hostel,Random forest,month_cos,impurity_importance,0.003477409280588342
+Boys_Hostel,Random forest,is_vacation,impurity_importance,0.005080439789679247
+Girls_Hostel,Ridge,waste_lag_1d,coefficient_kwh_per_training_sd,60.477391780304586
+Girls_Hostel,Ridge,waste_lag_7d,coefficient_kwh_per_training_sd,-1.111442874242082
+Girls_Hostel,Ridge,waste_roll_7d_mean,coefficient_kwh_per_training_sd,18.505989901014374
+Girls_Hostel,Ridge,waste_roll_28d_mean,coefficient_kwh_per_training_sd,-6.644692306264438
+Girls_Hostel,Ridge,weekday_sin,coefficient_kwh_per_training_sd,0.8586126463497217
+Girls_Hostel,Ridge,weekday_cos,coefficient_kwh_per_training_sd,-0.022360682675640602
+Girls_Hostel,Ridge,month_sin,coefficient_kwh_per_training_sd,-0.29575580149819175
+Girls_Hostel,Ridge,month_cos,coefficient_kwh_per_training_sd,1.81603298509977
+Girls_Hostel,Ridge,is_vacation,coefficient_kwh_per_training_sd,3.5252243914509354
+Girls_Hostel,Random forest,waste_lag_1d,impurity_importance,0.9858546253916215
+Girls_Hostel,Random forest,waste_lag_7d,impurity_importance,0.0006014228881861029
+Girls_Hostel,Random forest,waste_roll_7d_mean,impurity_importance,0.005237956071641168
+Girls_Hostel,Random forest,waste_roll_28d_mean,impurity_importance,0.0021335324627954374
+Girls_Hostel,Random forest,weekday_sin,impurity_importance,0.00159686068102051
+Girls_Hostel,Random forest,weekday_cos,impurity_importance,0.0006173457937653944
+Girls_Hostel,Random forest,month_sin,impurity_importance,0.0008878688830784775
+Girls_Hostel,Random forest,month_cos,impurity_importance,0.0013499441679314063
+Girls_Hostel,Random forest,is_vacation,impurity_importance,0.0017204436599600297
+Mess,Ridge,waste_lag_1d,coefficient_kwh_per_training_sd,28.948842134944723
+Mess,Ridge,waste_lag_7d,coefficient_kwh_per_training_sd,-0.24035473675006472
+Mess,Ridge,waste_roll_7d_mean,coefficient_kwh_per_training_sd,5.887036307169757
+Mess,Ridge,waste_roll_28d_mean,coefficient_kwh_per_training_sd,4.899492885658902
+Mess,Ridge,weekday_sin,coefficient_kwh_per_training_sd,-0.3639985915706664
+Mess,Ridge,weekday_cos,coefficient_kwh_per_training_sd,-4.33938488783656
+Mess,Ridge,month_sin,coefficient_kwh_per_training_sd,-1.2720957727923243
+Mess,Ridge,month_cos,coefficient_kwh_per_training_sd,0.8634411578235796
+Mess,Ridge,is_vacation,coefficient_kwh_per_training_sd,10.541952256614953
+Mess,Random forest,waste_lag_1d,impurity_importance,0.7090483919732633
+Mess,Random forest,waste_lag_7d,impurity_importance,0.04558881627777274
+Mess,Random forest,waste_roll_7d_mean,impurity_importance,0.04832856692876814
+Mess,Random forest,waste_roll_28d_mean,impurity_importance,0.04979209829588013
+Mess,Random forest,weekday_sin,impurity_importance,0.042061576452493775
+Mess,Random forest,weekday_cos,impurity_importance,0.01901580719172276
+Mess,Random forest,month_sin,impurity_importance,0.012549945925021467
+Mess,Random forest,month_cos,impurity_importance,0.02560585359128866
+Mess,Random forest,is_vacation,impurity_importance,0.048008943363788865
+Library,Ridge,waste_lag_1d,coefficient_kwh_per_training_sd,14.941437706349502
+Library,Ridge,waste_lag_7d,coefficient_kwh_per_training_sd,2.940675310065253
+Library,Ridge,waste_roll_7d_mean,coefficient_kwh_per_training_sd,7.831453313182911
+Library,Ridge,waste_roll_28d_mean,coefficient_kwh_per_training_sd,1.8450969449394303
+Library,Ridge,weekday_sin,coefficient_kwh_per_training_sd,0.6156872023009614
+Library,Ridge,weekday_cos,coefficient_kwh_per_training_sd,-0.5459037444372589
+Library,Ridge,month_sin,coefficient_kwh_per_training_sd,-1.5591650887021569
+Library,Ridge,month_cos,coefficient_kwh_per_training_sd,4.684213305659124
+Library,Ridge,is_vacation,coefficient_kwh_per_training_sd,9.78776683038611
+Library,Random forest,waste_lag_1d,impurity_importance,0.3989231526817715
+Library,Random forest,waste_lag_7d,impurity_importance,0.04201943319265103
+Library,Random forest,waste_roll_7d_mean,impurity_importance,0.36349699171225275
+Library,Random forest,waste_roll_28d_mean,impurity_importance,0.05035099538046508
+Library,Random forest,weekday_sin,impurity_importance,0.020411947009376985
+Library,Random forest,weekday_cos,impurity_importance,0.006810665293756837
+Library,Random forest,month_sin,impurity_importance,0.032747332287662606
+Library,Random forest,month_cos,impurity_importance,0.021065428434397408
+Library,Random forest,is_vacation,impurity_importance,0.06417405400766593
+Facilities,Ridge,waste_lag_1d,coefficient_kwh_per_training_sd,0.0
+Facilities,Ridge,waste_lag_7d,coefficient_kwh_per_training_sd,0.0
+Facilities,Ridge,waste_roll_7d_mean,coefficient_kwh_per_training_sd,0.0
+Facilities,Ridge,waste_roll_28d_mean,coefficient_kwh_per_training_sd,0.0
+Facilities,Ridge,weekday_sin,coefficient_kwh_per_training_sd,0.0
+Facilities,Ridge,weekday_cos,coefficient_kwh_per_training_sd,0.0
+Facilities,Ridge,month_sin,coefficient_kwh_per_training_sd,0.0
+Facilities,Ridge,month_cos,coefficient_kwh_per_training_sd,0.0
+Facilities,Ridge,is_vacation,coefficient_kwh_per_training_sd,0.0
+Facilities,Random forest,waste_lag_1d,impurity_importance,0.0
+Facilities,Random forest,waste_lag_7d,impurity_importance,0.0
+Facilities,Random forest,waste_roll_7d_mean,impurity_importance,0.0
+Facilities,Random forest,waste_roll_28d_mean,impurity_importance,0.0
+Facilities,Random forest,weekday_sin,impurity_importance,0.0
+Facilities,Random forest,weekday_cos,impurity_importance,0.0
+Facilities,Random forest,month_sin,impurity_importance,0.0
+Facilities,Random forest,month_cos,impurity_importance,0.0
+Facilities,Random forest,is_vacation,impurity_importance,0.0

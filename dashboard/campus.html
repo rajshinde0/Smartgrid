@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus energy map</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; font: 15px/1.4 "Inter", "Segoe UI", sans-serif; color: #193c31 }
+.atlas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(205px, 24%); overflow: hidden; border: 1px solid #cdd9ce; border-radius: 16px; background: #f1f3e9 }
+.terrain { display: grid; align-content: center; min-width: 0; background: radial-gradient(ellipse at 45% 43%, #faf9ec, #edf2e7 76%); }
+.map { position: relative; aspect-ratio: 840 / 485 }
+canvas { display: block; width: 100%; height: 100% }
+button.plot { position: absolute; padding: 0; border: 0; background: transparent; color: #244737; cursor: pointer; border-radius: 20%; touch-action: manipulation; }
+button.plot { pointer-events: none }
+.plot::after { content: ""; position: absolute; inset: 0; pointer-events: auto; clip-path: polygon(0 32%, 49% 0, 100% 32%, 100% 74%, 51% 100%, 0 73%) }
+.plot span { pointer-events: auto; z-index: 1 }
+.plot span { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 64%); white-space: nowrap; background: #fcfdf8f2; border: 1px solid #b3c3b3; box-shadow: 0 2px 5px #29483416; padding: 2px 8px; border-radius: 12px; font: 600 clamp(10px, 1.2vw, 13px)/1.25 "Inter", "Segoe UI", sans-serif; transition: background .16s, color .16s }
+.plot.active span { background: #204d3d; color: white; border-color: #204d3d }
+.plot:focus-visible { outline: 3px solid #946025; outline-offset: 2px }
+.plot.active span::before { content: ""; display: inline-block; width: 6px; height: 6px; background: #c3e795; border-radius: 50%; margin-right: 5px; animation: pulse 2.4s ease-in-out infinite }
+@keyframes pulse { 50% { box-shadow: 0 0 0 3px #c3e79535 } }
+aside { align-self: stretch; background: #1a4336; color: #fff; padding: clamp(16px, 2.2vw, 29px); display: flex; flex-direction: column; justify-content: center; min-width: 0 }
+h2 { font: 500 clamp(24px, 3vw, 34px)/1.1 Georgia, serif; margin: 0 0 18px }
+.primary { margin-bottom: 12px }
+.primary strong { display: block; color: #d4eeb2; font: 500 clamp(29px, 3.3vw, 45px)/1.18 Georgia, serif }
+.primary small, dt { font-size: 12px; color: #e1ebe0 }
+dl { margin: 0 }
+dl div { border-top: 1px solid #507262; padding: 9px 0 5px }
+dd { font-weight: 600; margin: 2px 0 0 }
+@media (max-width: 690px) {
+  .atlas { grid-template-columns: 1fr }
+  aside { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 16px }
+  h2 { align-self: center; margin: 0 }
+  .primary { margin: 0; text-align: right }
+  dl { grid-column: 1 / -1; display: grid; grid-template-columns: 1.2fr 1fr .9fr; gap: 10px }
+  .plot span { padding: 2px 4px }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important } }
+</style>
+</head>
+<body>
+<main class="atlas">
+  <div class="terrain"><div class="map" role="group" aria-label="Schematic campus buildings">
+    <canvas aria-hidden="true"></canvas>
+  </div></div>
+  <aside aria-live="polite" aria-atomic="true">
+    <h2 id="name"></h2>
+    <div class="primary"><small>Average power</small><strong id="average"></strong></div>
+    <dl>
+      <div><dt>Low-occupancy power</dt><dd id="low"></dd></div>
+      <div><dt>Measured energy</dt><dd id="energy"></dd></div>
+      <div><dt>Usable coverage</dt><dd id="coverage"></dd></div>
+    </dl>
+  </aside>
+</main>
+<script>
+const data = __CAMPUS_DATA__;
+const records = new Map(data.buildings.map(row => [row.id, row]));
+const map = document.querySelector(".map");
+const canvas = map.querySelector("canvas");
+const ctx = canvas.getContext("2d");
+const width = 840, height = 485;
+// Local drawing coordinates form an illustrative campus, with a shared pedestrian quad.
+const sites = [
+  { id:"Boys_Hostel", x:-1.64, y:-1.64, w:1.02, d:.75, h:1.2, roof:"#bc8265" },
+  { id:"Girls_Hostel", x:-1.64, y:0, w:.78, d:1.04, h:1.12, roof:"#b8866c" },
+  { id:"Academic", x:0, y:-1.64, w:1.38, d:.78, h:.91, roof:"#799387" },
+  { id:"Mess", x:-1.64, y:1.64, w:1.13, d:.78, h:.52, roof:"#d59568" },
+  { id:"Facilities", x:1.64, y:-1.64, w:1.06, d:.8, h:.57, roof:"#a4aaa1" },
+  { id:"Library", x:0, y:1.64, w:.93, d:.95, h:.75, roof:"#8a9da4" },
+  { id:"Lecture", x:1.64, y:1.64, w:1.23, d:.87, h:.70, roof:"#bd8e6b" },
+];
+const screen = (x,y,z=0) => [420+(x-y)*77, 251+(x+y)*40-z*53];
+function polygon(vertices, fill, edge) {
+  ctx.beginPath();
+  vertices.forEach(([x,y,z],i) => { const [a,b]=screen(x,y,z); if(i) ctx.lineTo(a,b); else ctx.moveTo(a,b); });
+  ctx.closePath(); ctx.fillStyle=fill; ctx.fill();
+  if(edge) { ctx.strokeStyle=edge; ctx.lineWidth=.8; ctx.stroke(); }
+}
+function surface(x,y,w,d,z,fill,edge) {
+  polygon([[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]],fill,edge);
+}
+function block(x,y,w,d,base,top,roof,left,right) {
+  polygon([[x,y+d,base],[x+w,y+d,base],[x+w,y+d,top],[x,y+d,top]],left);
+  polygon([[x+w,y,base],[x+w,y+d,base],[x+w,y+d,top],[x+w,y,top]],right);
+  surface(x,y,w,d,top,roof,"#61746566");
+}
+function oval(x,y,z,rx,ry,color) {
+  const [a,b]=screen(x,y,z);ctx.beginPath();ctx.ellipse(a,b,rx,ry,0,0,Math.PI*2);
+  ctx.fillStyle=color;ctx.fill();
+}
+function tree(x,y,size) {
+  oval(x+.05,y,0,9*size,4*size,"#6c806938");
+  block(x-.014,y-.014,.03,.03,0,.32*size,"#816e53","#816e53","#645c4c");
+  oval(x,y,.43*size,9*size,13*size,"#749278");
+  oval(x-.035,y,.51*size,7*size,10*size,"#98b296");
+}
+function building(s,active) {
+  const x=s.x-s.w/2, y=s.y-s.d/2, h=s.h;
+  surface(x+.08,y+.05,s.w+.06,s.d+.06,0,"#6c80694a");
+  surface(x-.08,y-.08,s.w+.16,s.d+.16,.01,active?"#b6d899":"#e1dcc8",active?"#367754":"#aeb6a1");
+  block(x,y,s.w,s.d,.03,h,s.roof,"#e6dbc1","#c6bba1");
+  // Vertical window bays on both street-facing elevations.
+  const floors=Math.max(2,Math.round(h*3.5));
+  for(let floor=0;floor<floors;floor++) {
+    const z=.12+floor*(h-.12)/floors, top=z+.085;
+    for(let u=.08;u+.08<s.w;u+=.18)
+      polygon([[x+u,y+s.d,z],[x+u+.10,y+s.d,z],[x+u+.10,y+s.d,top],[x+u,y+s.d,top]],"#63817b");
+    for(let v=.07;v+.08<s.d;v+=.18)
+      polygon([[x+s.w,y+v,z],[x+s.w,y+v+.10,z],[x+s.w,y+v+.10,top],[x+s.w,y+v,top]],"#516e6b");
+  }
+  block(x-.025,y-.025,s.w+.05,s.d+.05,h-.04,h+.025,s.roof,"#f4e8cd","#c4b89e");
+  if(s.id.includes("Hostel")) {
+    block(x+.11,y+.12,s.w*.68,s.d*.63,h+.03,h+.19,"#c99375","#dfc3a6","#b7987e");
+    block(x+.12,y+.14,.20,.20,h+.19,h+.34,"#c3bba3","#d7ccb5","#ac9e86");
+  } else if(s.id==="Academic" || s.id==="Library") {
+    // Recessed skylight with transverse glazing bars.
+    surface(x+.13,y+.16,s.w-.26,s.d-.32,h+.04,"#547e81");
+    for(let u=.23;u<s.w-.13;u+=.14) surface(x+u,y+.16,.018,s.d-.32,h+.043,"#bbd6cd");
+  } else if(s.id==="Facilities") {
+    for(let i=0;i<3;i++) block(x+.12+i*.27,y+.15,.18,.27,h+.03,h+.16,"#c5cec1","#929e92","#79887f");
+  } else {
+    const z=h+.03, ridge=z+.19, mid=y+s.d/2;
+    polygon([[x,y,z],[x+s.w,y,z],[x+s.w,mid,ridge],[x,mid,ridge]],"#bc8462");
+    polygon([[x,mid,ridge],[x+s.w,mid,ridge],[x+s.w,y+s.d,z],[x,y+s.d,z]],s.roof);
+    polygon([[x+s.w,y,z],[x+s.w,mid,ridge],[x+s.w,y+s.d,z]],"#a7795b");
+  }
+}
+const trees=[];
+for(let i=0;i<11;i++) {
+  trees.push([-2.34,-2.08+i*.41,.72+(i%3)*.10],[2.32,-2.1+i*.43,.76+(i%2)*.12]);
+}
+for(let i=0;i<6;i++) trees.push([-.65+i*.24,.39,.57],[1.12+i*.20,.38,.66]);
+function paint(active) {
+  const scale=Math.max(1,window.devicePixelRatio||1);
+  canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+  ctx.setTransform(scale,0,0,scale,0,0);
+  block(-2.52,-2.52,5.04,5.04,-.13,0,"#d5dfc1","#b7c6a8","#a4b599");
+  for(const v of [-.82,.82]) {
+    surface(v-.10,-2.48,.20,4.96,.004,"#f9efd9");
+    surface(-2.48,v-.10,4.96,.20,.004,"#f9efd9");
+  }
+  surface(-.60,-.58,1.20,1.13,.01,"#f1e5cc");
+  surface(-.48,-.46,.96,.89,.014,"#b0c695");
+  oval(0,-.02,.02,25,12,"#e5ddc4");oval(0,-.02,.04,19,9,"#8db9ae");
+  surface(1.06,-.46,1.05,.90,.02,"#a8be99","#899e82");
+  surface(1.12,-.40,.93,.78,.024,"#a4ba96","#eff0d7");
+  surface(1.57,-.40,.016,.78,.028,"#eff0d7");
+  const objects=trees.map(([x,y,size])=>({depth:x+y,draw:()=>tree(x,y,size)}));
+  sites.forEach(s=>objects.push({depth:s.x+s.y,draw:()=>building(s,s.id===active)}));
+  objects.sort((a,b)=>a.depth-b.depth).forEach(o=>o.draw());
+}
+const buttons=new Map();
+let pinned=records.has(data.selected)?data.selected:sites.find(s=>records.has(s.id))?.id;
+let shown;
+const format=(value,unit,digits)=> value==null ? "Unavailable" :
+  value.toLocaleString("en",{minimumFractionDigits:digits,maximumFractionDigits:digits})+unit;
+function show(id) {
+  if(id===shown) return;
+  const r=records.get(id);
+  if(!r) return;
+  shown=id;
+  document.getElementById("name").textContent=id.replaceAll("_"," ");
+  document.getElementById("average").textContent=format(r.average," kW",2);
+  document.getElementById("low").textContent=r.low==null?"No qualifying intervals":format(r.low," kW",2);
+  document.getElementById("energy").textContent=format(r.energy," kWh",1);
+  document.getElementById("coverage").textContent=format(r.coverage,"%",1);
+  buttons.forEach((b,key)=>b.classList.toggle("active",key===id));
+  paint(id);
+}
+for(const s of sites) {
+  const [cx,cy]=screen(s.x,s.y);
+  const half=(s.w+s.d)*77/2, floor=(s.w+s.d)*40/2;
+  const top=cy-s.h*53-floor-10, bottom=cy+floor+2;
+  const b=document.createElement("button");
+  b.type="button";b.className="plot";b.dataset.building=s.id;
+  b.style.cssText="left:"+100*(cx-half)/width+"%;top:"+100*top/height+"%;width:"+200*half/width+"%;height:"+100*(bottom-top)/height+"%";
+  const label=document.createElement("span");label.textContent=s.id.replaceAll("_"," ");b.append(label);
+  b.disabled=!records.has(s.id);
+  b.onpointerenter=e=>{if(e.pointerType!=="touch")show(s.id)};
+  b.onpointerleave=()=>show(pinned);
+  b.onfocus=()=>show(s.id);
+  b.onblur=()=>show(pinned);
+  b.onclick=()=>{pinned=s.id;show(s.id)};
+  buttons.set(s.id,b);map.append(b);
+}
+show(pinned);
+</script>
+</body>
+</html>

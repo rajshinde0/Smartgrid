@@ -28,7 +28,9 @@ from src import config as C          # noqa: E402
 from src import dashboard as D       # noqa: E402
 
 import bootstrap                     # noqa: E402  (dashboard/bootstrap.py)
+import campus                        # noqa: E402
 import charts                        # noqa: E402
+import forecast as forecast_page     # noqa: E402
 import formulas                      # noqa: E402
 import ml_lab                        # noqa: E402
 
@@ -57,6 +59,11 @@ def load_results() -> dict[str, pd.DataFrame]:
         "quality": "phase1_data_quality.csv",
         "decomposition": "phase8_waste_decomposition.csv",
         "temp_response": "phase8_temperature_response.csv",
+        "forecast_scores": "phase9_forecast_scores.csv",
+        "forecast_baselines": "phase9_baselines.csv",
+        "forecast_daily": "phase9_forecast_daily.csv",
+        "forecast_importance": "phase9_feature_importance.csv",
+        "forecast_coverage": "phase9_coverage.csv",
     }
     out = {}
     for key, filename in wanted.items():
@@ -155,8 +162,8 @@ st.html(
     f'<div class="sg-heading"><h1>{name}</h1>'
     f'<p>I-BLEND campus study · {first_day:%b %Y} – {last_day:%b %Y}</p></div>'
 )
-overview, lab, reference, comparisons, methods = st.tabs(
-    ["Overview", "Machine Learning Lab", "Formulas", "Building comparisons", "Methods & data quality"]
+overview, lab, reference, comparisons, methods, waste_forecast = st.tabs(
+    ["Overview", "Machine Learning Lab", "Formulas", "Building comparisons", "Methods & data quality", "Waste forecast"]
 )
 
 with overview:
@@ -226,6 +233,8 @@ with overview:
 
     else:
         st.info("Full-period estimates are unavailable for this building.")
+
+    campus.render(headline, building)
 
     st.subheader("Power and occupancy")
     if date_range:
@@ -387,6 +396,9 @@ with methods:
                 "gives 55.2% for the Academic building and 55.0% for the Library, "
                 "against their published 56%."
             )
+
+with waste_forecast:
+    forecast_page.render(building, data, results)
 
 st.divider()
 st.caption(

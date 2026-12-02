@@ -44,6 +44,12 @@ The Library is the proof that it need not be so: it drops 65% at weekends and
 runs at 62% when nearly empty, the best on campus. Whatever the Library does,
 the others could do.
 
+#### Next-day waste forecasting
+
+Validation selections: Persistence (6). The last available forecasts tie, so
+they cannot prioritize buildings. These estimates quantify low-occupancy demand;
+an audit must establish avoidability.
+
 #### Future scope
 
 1. **On-campus weather, not airport weather.** Phase 8 closed the weather gap
