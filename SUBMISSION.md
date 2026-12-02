@@ -2,7 +2,7 @@
 
 **Occupancy-aware energy-waste and anomaly analysis of the I-BLEND campus dataset**
 
-MD3135 Data Science · T.Y. Computer Science, Batch K3
+MD3135 Data Science · Div CS-K, Batch K1, Group 03
 Vishwakarma Institute of Technology, Pune
 
 | Roll | Name |

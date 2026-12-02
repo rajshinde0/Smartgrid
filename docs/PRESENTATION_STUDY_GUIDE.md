@@ -1,8 +1,9 @@
 # SMARTGRID-X — presentation study guide
 
 Revision notes for the MD3135 Data Science course project viva.
-T.Y. CS Batch K3 — Gaurav Shende (12), Rivan Shetty (13), Gandharv Shinde (17),
-Rajwardhan Shinde (18), Vishwakarma Institute of Technology Pune.
+Div CS-K · Batch K1 · Group 03 — Gaurav Shende (12), Rivan Shetty (13),
+Gandharv Shinde (17), Rajwardhan Shinde (18).
+Vishwakarma Institute of Technology, Pune. Guide: Prof Fatima Inamdar.
 
 Every number here comes from a committed `results/*.csv`. If a figure in this
 guide and a figure on a slide disagree, the CSV wins — regenerate the slide.

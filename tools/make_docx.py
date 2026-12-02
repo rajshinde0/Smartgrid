@@ -512,15 +512,15 @@ def cover(doc: Document, *, title: str, subtitle: str, meta: list[tuple[str, str
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(18)
     p.paragraph_format.space_after = Pt(6)
-    r = p.add_run("Team — T.Y. Computer Science, Batch K3")
+    r = p.add_run("Team — Div CS-K, Batch K1, Group 03")
     r.font.name = SANS_FONT
     r.font.size = Pt(10)
     r.font.bold = True
 
-    table = doc.add_table(rows=len(team) + 1, cols=2)
+    table = doc.add_table(rows=len(team) + 1, cols=4)
     table.autofit = True
     table_borders(table)
-    for j, head in enumerate(("Roll", "Name")):
+    for j, head in enumerate(("Sr.", "Roll", "Name", "PRN")):
         cell = table.cell(0, j)
         cell.text = ""
         r = cell.paragraphs[0].add_run(head)
@@ -529,8 +529,8 @@ def cover(doc: Document, *, title: str, subtitle: str, meta: list[tuple[str, str
         r.font.bold = True
         r.font.color.rgb = INK_2
         cell_shade(cell, HEAD_FILL)
-    for i, (roll, name) in enumerate(team, start=1):
-        for j, value in enumerate((roll, name)):
+    for i, member in enumerate(team, start=1):
+        for j, value in enumerate(member):
             cell = table.cell(i, j)
             cell.text = ""
             r = cell.paragraphs[0].add_run(value)
@@ -589,8 +589,10 @@ def build(source: Path, dest: Path, *, title: str, subtitle: str,
     doc = Document()
     style_document(doc)
     cover(doc, title=title, subtitle=subtitle, meta=meta,
-          team=[("12", "Gaurav Shende"), ("13", "Rivan Shetty"),
-                ("17", "Gandharv Shinde"), ("18", "Rajwardhan Shinde")],
+          team=[("1", "12", "Gaurav Shende", "12410593"),
+                ("2", "13", "Rivan Shetty", "12411956"),
+                ("3", "17", "Gandharv Shinde", "12411105"),
+                ("4", "18", "Rajwardhan Shinde", "12414561")],
           links=links)
     renderer = Renderer(doc)
     renderer.render(source.read_text(encoding="utf-8"))
@@ -618,6 +620,7 @@ STUDY = dict(
 META = [("Course", "MD3135 — Data Science"),
         ("Programme", "T.Y. B.Tech, Vishwakarma Institute of Technology, Pune"),
         ("Academic year", "2025–26"),
+        ("Guide", "Prof Fatima Inamdar"),
         ("Dataset", "I-BLEND (IIIT Delhi, Feb 2014 – Nov 2017)")]
 LINKS = [("Repository", "https://github.com/rajshinde0/Smartgrid"),
          ("Notebooks", "https://colab.research.google.com/github/rajshinde0/"

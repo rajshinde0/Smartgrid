@@ -29,12 +29,24 @@ const { FACTS } = require("./facts.js");
 const ROOT = path.join(__dirname, "..");
 const OUT = process.env.DECK_OUT || path.join(__dirname, "SMARTGRID-X.pptx");
 
+// Roll numbers and PRNs as recorded in the SY IoT project report; Rajwardhan's
+// PRN and the Div/Batch from the DAA course-project title slide.
 const TEAM = [
-  ["12", "Gaurav Shende"],
-  ["13", "Rivan Shetty"],
-  ["17", "Gandharv Shinde"],
-  ["18", "Rajwardhan Shinde"],
+  { roll: "12", name: "Gaurav Shende", prn: "12410593" },
+  { roll: "13", name: "Rivan Shetty", prn: "12411956" },
+  { roll: "17", name: "Gandharv Shinde", prn: "12411105" },
+  { roll: "18", name: "Rajwardhan Shinde", prn: "12414561" },
 ];
+
+const DIV = "CS-K";
+const BATCH = "K1";
+const GROUP_NO = "03";
+const GUIDE = "Prof Fatima Inamdar";
+const EXAM_DAY = "Thursday";
+const EXAM_DATE = "3/12/2026";
+const COURSE_LINE_1 = "DATA SCIENCE_PPT FOR";
+const COURSE_LINE_2 = "COURSE PROJECT EXAMINATION - 2026";
+const DEPARTMENT = "Department of Computer Engineering, VIT, Pune-37";
 
 // src/viz.py, plus the deep green the dashboard draws measured power in.
 const INK = "0B0B0B";
@@ -55,7 +67,8 @@ const H = 7.5;
 const M = 0.62;              // side margin
 const CONTENT_W = W - 2 * M;
 
-const FOOTER = "SMARTGRID-X  ·  MD3135 Data Science  ·  VIT Pune";
+// The institute's own footer line, as on the VIT course-project template.
+const FOOTER = DEPARTMENT;
 
 function figure(name) {
   const p = path.join(ROOT, "figures", name);
@@ -109,7 +122,7 @@ function assertPlacements() {
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE";                     // 13.33 x 7.5 in
-pres.author = TEAM.map(([, n]) => n).join(", ");
+pres.author = TEAM.map((m) => m.name).join(", ");
 pres.company = "Vishwakarma Institute of Technology, Pune";
 pres.title = "SMARTGRID-X";
 pres.subject = "Occupancy-aware energy-waste and anomaly analysis of I-BLEND";
@@ -261,46 +274,73 @@ const f2 = (n) => n.toFixed(2);
 const f3 = (n) => n.toFixed(3);
 
 // ---------------------------------------------------------------------------
-// 1 — Cover
+// 1 — Title slide, in the institute's prescribed format
 // ---------------------------------------------------------------------------
+// Laid out to match the VIT course-project title slide: logo top-left, the
+// examination banner beside it, project title, the Branch/Group/Day/Date line,
+// the guide, the members table, and the three institute lines at the foot.
+// Geometry follows the DAA course-project deck so the two read as one format.
 {
   count += 1;
   const slide = pres.addSlide();
-  slide.background = { color: SURFACE };
-  meterMark(slide, M, 1.5);
-  slide.addText("SMARTGRID-X", {
-    x: M, y: 1.72, w: CONTENT_W, h: 1.0,
-    fontFace: HEAD, fontSize: 52, bold: true, color: DEEP,
+  slide.background = { color: "FFFFFF" };
+
+  slide.addImage({ path: path.join(__dirname, "assets", "vit_logo.png"),
+    x: 0.26, y: 0.14, w: 1.1, h: 1.1 / 1.208 });
+
+  slide.addText([
+    { text: COURSE_LINE_1, options: { breakLine: true } },
+    { text: COURSE_LINE_2 },
+  ], {
+    x: 1.62, y: 0.2, w: 11.2, h: 0.86, align: "center",
+    fontFace: "Baskerville Old Face", fontSize: 21, bold: true, color: INK,
+    lineSpacingMultiple: 1.08,
   });
-  slide.addText("Occupancy-aware energy-waste and anomaly analysis of the I-BLEND campus dataset", {
-    x: M, y: 2.72, w: CONTENT_W - 2.4, h: 0.5,
-    fontFace: BODY, fontSize: 16, color: INK_2,
-  });
-  slide.addShape(pres.ShapeType.rect, {
-    x: M, y: 3.38, w: CONTENT_W, h: 0.014, fill: { color: RULE }, line: { none: true },
-  });
+
   slide.addText(
-    `“Seven campus buildings draw ${FACTS.ratioMinPct}–${FACTS.ratioMaxPct}% of their average power when they are at their emptiest.”`,
-    {
-      x: M, y: 3.58, w: CONTENT_W - 1.2, h: 0.8,
-      fontFace: HEAD, fontSize: 19, italic: true, color: INK, lineSpacingMultiple: 1.15,
-    });
-  slide.addText("T.Y. Computer Science · Batch K3", {
-    x: M, y: 4.74, w: 5.6, h: 0.26, fontFace: BODY, fontSize: 11, bold: true, color: INK_2,
-  });
+    "PROJECT TITLE :-  SMARTGRID-X  (Occupancy-aware energy-waste and anomaly analysis of the I-BLEND campus dataset)",
+    { x: 0.62, y: 1.24, w: 12.1, h: 0.78, align: "center",
+      fontFace: BODY, fontSize: 19, bold: true, color: DEEP, lineSpacingMultiple: 1.06 });
+
   slide.addText(
-    TEAM.map(([roll, name]) => ({
-      text: `${name}   ${roll}\n`,
-      options: { fontFace: BODY, fontSize: 12.5, color: INK },
-    })),
-    { x: M, y: 5.02, w: 5.6, h: 1.2, valign: "top", lineSpacingMultiple: 1.08 });
-  slide.addText("MD3135 Data Science\nVishwakarma Institute of Technology, Pune\nAcademic year 2025–26", {
-    x: W - M - 5.0, y: 5.02, w: 5.0, h: 1.2, align: "right",
-    fontFace: BODY, fontSize: 11.5, color: INK_2, lineSpacingMultiple: 1.2,
+    `Branch Div :- ${DIV}          GROUP No :- ${GROUP_NO}          Day : ${EXAM_DAY}          Date :- ${EXAM_DATE}`,
+    { x: 0.62, y: 2.12, w: 12.1, h: 0.36, align: "center",
+      fontFace: BODY, fontSize: 17, color: INK });
+
+  slide.addText(`Project Guide : ${GUIDE}`, {
+    x: 0.62, y: 2.54, w: 12.1, h: 0.36, align: "center",
+    fontFace: BODY, fontSize: 17, color: INK });
+
+  const headRow = ["Sr. No.", "Roll No.", "Name", "Div", "Batch", "PRN"].map((h) => ({
+    text: h,
+    options: { fontFace: BODY, fontSize: 14, bold: true, color: INK, align: "center",
+               fill: { color: "F2F2EE" } },
+  }));
+  const memberRows = TEAM.map((m, i) =>
+    [String(i + 1), m.roll, m.name, DIV, BATCH, m.prn].map((cell, j) => ({
+      text: cell,
+      options: { fontFace: j === 2 ? BODY : MONO, fontSize: 14,
+                 align: j === 2 ? "left" : "center", color: INK },
+    })));
+  slide.addTable([headRow, ...memberRows], {
+    x: 1.42, y: 3.08, w: 10.49, colW: [1.15, 1.25, 3.64, 1.15, 1.2, 2.1],
+    rowH: 0.44, valign: "middle", margin: 0.08,
+    border: { type: "solid", color: "9A9A93", pt: 1 },
   });
-  slide.addText("Dataset: I-BLEND (Rashid, Singh & Singh, Scientific Data 2019) · IIIT Delhi · Feb 2014 – Nov 2017", {
-    x: M, y: H - 0.5, w: CONTENT_W, h: 0.26, fontFace: BODY, fontSize: 9.5, color: INK_3,
-  });
+
+  slide.addText("BRACT’S, Vishwakarma Institute of Technology, Pune-37", {
+    x: 0.17, y: 6.14, w: 13.0, h: 0.4, align: "center",
+    fontFace: "Arial", fontSize: 19, bold: true, color: DEEP });
+  slide.addText([
+    { text: "(An Autonomous Institute affiliated to Savitribai Phule Pune University)", options: { breakLine: true } },
+    { text: "(NBA and NAAC accredited, ISO 21001:2018 certified)" },
+  ], {
+    x: 0.17, y: 6.56, w: 12.92, h: 0.62, align: "center",
+    fontFace: "Arial", fontSize: 13, bold: true, color: INK_2, lineSpacingMultiple: 1.1 });
+
+  slide.addText("01", {
+    x: W - 0.8, y: H - 0.42, w: 0.48, h: 0.22, align: "right",
+    fontFace: "Times New Roman", fontSize: 9, color: "637080" });
 }
 
 // ---------------------------------------------------------------------------
@@ -504,7 +544,7 @@ statementSlide({
     { text: "Notebooks   ", options: { fontFace: BODY, fontSize: 10.5, color: INK_3 } },
     { text: "Run the whole project on Colab", options: { fontFace: BODY, fontSize: 11, color: DEEP, hyperlink: { url: "https://colab.research.google.com/github/rajshinde0/Smartgrid/blob/main/colab/SMARTGRID_X.ipynb" } } },
   ], { x: W - M - 5.6, y: 5.34, w: 5.6, h: 0.9, align: "right", lineSpacingMultiple: 1.25 });
-  slide.addText(TEAM.map(([roll, name]) => `${name} (${roll})`).join("  ·  "), {
+  slide.addText(TEAM.map((m) => `${m.name} (${m.roll})`).join("   ·   "), {
     x: M, y: H - 0.5, w: CONTENT_W, h: 0.26, fontFace: BODY, fontSize: 9.5, color: INK_3,
   });
 }

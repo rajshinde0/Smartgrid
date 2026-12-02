@@ -5,14 +5,16 @@
 **Programme:** T.Y. B.Tech, Vishwakarma Institute of Technology, Pune
 **Academic year:** 2025–26
 
-**Team** — T.Y. Computer Science, Batch K3
+**Team** — Div CS-K, Batch K1, Group 03
 
-| Roll | Name |
-|---|---|
-| 12 | Gaurav Shende |
-| 13 | Rivan Shetty |
-| 17 | Gandharv Shinde |
-| 18 | Rajwardhan Shinde |
+| Sr. No. | Roll No. | Name | Div | Batch | PRN |
+|---|---|---|---|---|---|
+| 1 | 12 | Gaurav Shende | CS-K | K1 | 12410593 |
+| 2 | 13 | Rivan Shetty | CS-K | K1 | 12411956 |
+| 3 | 17 | Gandharv Shinde | CS-K | K1 | 12411105 |
+| 4 | 18 | Rajwardhan Shinde | CS-K | K1 | 12414561 |
+
+**Project Guide:** Prof Fatima Inamdar
 
 ---
 

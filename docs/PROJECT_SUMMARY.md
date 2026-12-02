@@ -3,7 +3,7 @@
 **Occupancy-aware energy-waste and anomaly analysis of the I-BLEND campus dataset**
 
 *Gaurav Shende (12) · Rivan Shetty (13) · Gandharv Shinde (17) · Rajwardhan Shinde (18)*  
-*T.Y. Computer Science, Batch K3 · MD3135 Data Science · VIT Pune*
+*Div CS-K · Batch K1 · Group 03 · MD3135 Data Science · VIT Pune*
 
 > This is the readable summary of the project. The full working document is
 > [`PROJECT_REPORT.md`](PROJECT_REPORT.md) — 14 sections, ~33,000 words, every
