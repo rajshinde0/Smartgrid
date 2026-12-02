@@ -5,7 +5,7 @@
 # One file, two behaviours, chosen by your Python version
 # -------------------------------------------------------
 # Every number in docs/PROJECT_REPORT.md was produced by one exact stack, on
-# Python 3.14.3. A reader who wants to reproduce them bit for bit needs those
+# Python 3.14 (3.14.3 originally; reproduced on 3.14.10). A reader who wants to reproduce them bit for bit needs those
 # exact versions -- but they require Python 3.13+, which no hosted notebook
 # platform offers yet, and the project has to run on Colab too.
 #
@@ -23,7 +23,7 @@
 # Two other files exist, and neither duplicates this one:
 #   requirements-dev.txt        pytest, for the test suite. Not needed to run
 #                               the analysis or the dashboard.
-#   dashboard/requirements.txt  the six packages the deployed dashboard needs.
+#   dashboard/requirements.txt  the packages the deployed dashboard needs.
 #                               It lives there because Streamlit Community
 #                               Cloud looks in the entrypoint's directory
 #                               first, and it is deliberately smaller so the
@@ -51,7 +51,9 @@ scipy==1.17.1                 ; python_version >= "3.13"
 scipy>=1.11                   ; python_version <  "3.13"
 
 streamlit==1.57.0             ; python_version >= "3.13"
-streamlit>=1.30               ; python_version <  "3.13"
+streamlit>=1.52               ; python_version <  "3.13"
+altair==6.1.0                 ; python_version >= "3.13"
+altair>=5.0                   ; python_version <  "3.13"
 
 nbformat==5.11.1              ; python_version >= "3.13"
 nbformat>=5.9                 ; python_version <  "3.13"

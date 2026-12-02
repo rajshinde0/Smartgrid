@@ -2,11 +2,8 @@
 
     streamlit run dashboard/app.py
 
-Reads only saved outputs -- the parquet files written by `src/dashboard.py` and
-the CSV tables in `results/`. **It does not train anything.** Every model in this
-project is fitted in the notebooks; refitting here would be slow during a
-demonstration and, worse, would let the numbers on screen drift away from the
-numbers in the report.
+Published findings use the scored parquet and results tables. The ML lab can
+also fit a separate occupancy-only model on demand for the current session.
 
 If the parquet files are missing, run this first:
 
@@ -18,9 +15,6 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
@@ -32,11 +26,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src import config as C          # noqa: E402
 from src import dashboard as D       # noqa: E402
-from src import viz                  # noqa: E402
 
 import bootstrap                     # noqa: E402  (dashboard/bootstrap.py)
-
-viz.setup_style()
+import charts                        # noqa: E402
+import formulas                      # noqa: E402
+import ml_lab                        # noqa: E402
 
 st.set_page_config(page_title="SMARTGRID-X", page_icon="⚡", layout="wide")
 
@@ -52,9 +46,11 @@ def load_building(building: str) -> pd.DataFrame:
 @st.cache_data(show_spinner=False)
 def load_results() -> dict[str, pd.DataFrame]:
     wanted = {
+        "hourly": "phase1_mean_power_by_hour.csv",
         "headline": "phase5_headline.csv",
         "sensitivity": "phase5_sensitivity_curve.csv",
         "model_a": "phase4_model_a_coefficients.csv",
+        "model_scores": "phase4_model_scores.csv",
         "base_load": "phase5_base_load.csv",
         "published": "phase5_published_comparison.csv",
         "detectors": "phase6_pooled_answer.csv",
@@ -89,28 +85,17 @@ if not available:
     st.stop()
 
 results = load_results()
-
-# ---------------------------------------------------------------------------
-# Header
-# ---------------------------------------------------------------------------
-st.title("SMARTGRID-X")
-st.caption(
-    "Occupancy-aware energy-waste and anomaly analysis of the I-BLEND campus "
-    "dataset (IIIT Delhi, 7 buildings, Feb 2014 – Nov 2017)"
-)
-# The line above says what this is; this one says what it found. Someone who
-# opens the page and reads nothing else should still leave with the result.
-st.markdown(
-    "**When these buildings are at their emptiest they still draw 62–85% of "
-    "their average power.** Only 1–9% of that is cooling — the rest runs on a "
-    "timetable nobody revisits."
+st.html(Path(__file__).with_name("style.css"))
+st.html(
+    '<header class="sg-brand"><span class="sg-mark" aria-hidden="true"><i></i><i></i><i></i></span>'
+    'SMARTGRID-X <small>IIIT Delhi · Campus energy</small></header>'
 )
 
 # ---------------------------------------------------------------------------
 # Controls
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.header("Controls")
+    st.header("Dashboard controls")
     building = st.selectbox(
         "Building", available, format_func=lambda b: b.replace("_", " ")
     )
@@ -118,8 +103,6 @@ with st.sidebar:
     data = load_building(building)
     first_day = data.index.min().date()
     last_day = data.index.max().date()
-
-    st.caption(f"Data available {first_day} to {last_day}")
 
     # Default to the first fortnight of the held-out test period rather than to
     # the final fortnight of the record. Both are test data, but consumption on
@@ -139,6 +122,9 @@ with st.sidebar:
         max_value=last_day,
     )
 
+    st.caption(f"Available {first_day:%d %b %Y} – {last_day:%d %b %Y}")
+    st.divider()
+    st.markdown("**Chart layers**")
     show_expected = st.checkbox("Show expected power", value=True)
     show_low_occ = st.checkbox("Shade low-occupancy periods", value=True)
     has_weather = "temp_c" in data.columns and data["temp_c"].notna().any()
@@ -148,315 +134,259 @@ with st.sidebar:
              "this is a proxy for campus weather rather than a measurement of it.",
     ) if has_weather else False
 
-    st.divider()
-    st.caption(
-        "This dashboard reads saved model output. It does not retrain anything, "
-        "so the numbers here match the report exactly."
-    )
-
-if isinstance(date_range, tuple) and len(date_range) == 2:
-    start, end = date_range
-else:                                   # the widget returns one date mid-edit
-    start = end = date_range if not isinstance(date_range, tuple) else date_range[0]
-
-# Build the bounds in the index's own timezone. Slicing a tz-aware index with
-# naive strings happens to work today, but it leaves the result depending on how
-# pandas chooses to localise them -- being explicit removes that question.
-tz = data.index.tz
-lower = pd.Timestamp(start).tz_localize(tz)
-upper = (pd.Timestamp(end) + pd.Timedelta(days=1)).tz_localize(tz)
-window = data.loc[lower:upper]
+start = end = None
+window = data.iloc[:0]
+if date_range:
+    start, end = date_range[0], date_range[-1]
+    tz = data.index.tz
+    lower = pd.Timestamp(start).tz_localize(tz)
+    upper = (pd.Timestamp(end) + pd.Timedelta(days=1)).tz_localize(tz)
+    window = data.loc[(data.index >= lower) & (data.index < upper)]
 
 # ---------------------------------------------------------------------------
 # Key numbers
 # ---------------------------------------------------------------------------
 headline = results.get("headline", pd.DataFrame())
-row = headline[headline["building"] == building]
-
-# Phase 8 output is read once here: both the fifth metric and the temperature
-# panel use it, and the panel is drawn outside the `row.empty` guard below.
+name = building.replace("_", " ")
+row = headline.loc[headline["building"] == building] if not headline.empty else headline
 decomposition = results.get("decomposition")
 
-col1, col2, col3, col4, col5 = st.columns(5)
+st.html(
+    f'<div class="sg-heading"><h1>{name}</h1>'
+    f'<p>I-BLEND campus study · {first_day:%b %Y} – {last_day:%b %Y}</p></div>'
+)
+overview, lab, reference, comparisons, methods = st.tabs(
+    ["Overview", "Machine Learning Lab", "Formulas", "Building comparisons", "Methods & data quality"]
+)
 
-if not row.empty:
-    entry = row.iloc[0]
-    share = entry["low-occupancy energy share %"]
-    ratio = entry["intensity ratio"]
+with overview:
+    if not row.empty:
+        entry = row.iloc[0]
+        ratio = entry["intensity ratio"]
+        if pd.isna(ratio):
+            finding = (
+                '<strong class="sg-empty">No qualifying intervals</strong>'
+                f'No occupancy reading meets the threshold of {entry["threshold"]:.1f} devices.'
+            )
+        else:
+            finding = (
+                f'At low occupancy, {name} still draws <strong>{ratio:.0%}</strong>'
+                'of its average power.'
+            )
 
-    col1.metric(
-        "Energy used at low occupancy",
-        "no qualifying interval" if pd.isna(ratio) else f"{share:.1f}%",
-        help=f"Occupancy at or below {entry['threshold']:.1f} devices "
-             f"({C.LOW_OCC_FRACTION:.0%} of this building's 95th percentile)",
-    )
-    # A lone "74% of average" has no referent, so show where this building
-    # sits against the others. delta_color="off" because neither direction is
-    # good or bad -- it is a position, not a score.
-    peers = headline["intensity ratio"].dropna()
-    vs_median = (
-        None if pd.isna(ratio) or peers.empty
-        else f"{(ratio - peers.median()) * 100:+.0f} pts vs the 7-building median"
-    )
-    col2.metric(
-        "Power when nearly empty",
-        "n/a" if pd.isna(ratio) else f"{ratio:.0%} of average",
-        delta=vs_median,
-        delta_color="off",
-        help="Mean power during low-occupancy intervals, as a share of mean "
-             "power overall. This is the headline number.",
-    )
-    col3.metric(
-        "Base load",
-        f"{entry['base load a (kW)']:.1f} kW",
-        help="Model A intercept: power drawn with nobody present.",
-    )
-    col4.metric(
-        "Per extra occupant",
-        f"{entry['watts per occupant b']:.0f} W",
-        help="Model A slope: how much each additional occupant adds.",
-    )
-
-    # Phase 8: of the power drawn while nearly empty, how much is cooling?
-    cooling_label, cooling_help = "n/a", "Phase 8 decomposition not available."
-    if decomposition is not None:
-        match = decomposition[decomposition["building"] == building]
-        if not match.empty:
-            found = match.iloc[0]
-            if bool(found["identifiable"]):
-                cooling_label = f"{found['weather_share_pct']:.1f}%"
-                cooling_help = (
-                    "Of the power drawn while nearly empty, the share explained "
-                    f"by outdoor temperature. Cooling starts around "
-                    f"{found['base_c']:.0f} C in this building. The rest is "
-                    "drawn regardless of the weather."
+        profile = ""
+        hourly = results.get("hourly")
+        if hourly is not None and building in hourly:
+            values = hourly.sort_values("hour")[building]
+            peak = values.max()
+            if peak > 0:
+                bars = "".join(
+                    f'<i style="height:{100 * value / peak:.1f}%"></i>'
+                    for value in values.fillna(0)
                 )
-            else:
-                cooling_label = "not identifiable"
-                cooling_help = str(found["reason"])
-    col5.metric("Of that, cooling", cooling_label, help=cooling_help)
+                profile = (
+                    f'<figure><figcaption>Mean power by hour · peak {peak / 1000:.1f} kW</figcaption>'
+                    f'<div class="sg-bars" aria-hidden="true">{bars}</div>'
+                    '<div class="sg-hours"><span>00h</span><span>12h</span><span>23h</span></div></figure>'
+                )
+        st.html(f'<section class="sg-hero"><p>{finding}</p>{profile}</section>')
+        if building == "Lecture":
+            st.html(f'<p class="sg-note">Only {entry["coverage %"]:.1f}% of Lecture’s record is usable. '
+                    'This estimate covers intervals with working meters and occupancy data.</p>')
 
-if not row.empty and pd.isna(row.iloc[0]["intensity ratio"]):
-    st.warning(
-        f"**{building.replace('_', ' ')}** has no interval at or below the "
-        f"standard threshold ({row.iloc[0]['threshold']:.2f} occupants, below "
-        "its own minimum observed count of 1). The rule is kept identical for "
-        "every building rather than bent for one; see the sensitivity curve "
-        "below for where this building does become measurable.",
-        icon="⚠️",
-    )
+        st.caption("Full-period results")
+        with st.container(key="record_metrics"):
+            share_card, base_card, occupant_card, cooling_card = st.columns(4)
+        share_card.metric(
+            "Low-occupancy energy share", "N/A" if pd.isna(ratio) else f"{entry['low-occupancy energy share %']:.1f}%",
+            help=f"Share of energy used at or below {entry['threshold']:.1f} devices.",
+        )
+        base_card.metric("Estimated base load", f"{entry['base load a (kW)']:.1f} kW",
+                         help="Power model estimate at zero observed devices.")
+        occupant_card.metric("Per extra device", f"{entry['watts per occupant b']:.0f} W",
+                             help="Estimated change in power per additional WiFi-associated device.")
+        # Phase 8: of the power drawn while nearly empty, how much is cooling?
+        cooling_label, cooling_help = "n/a", "Phase 8 decomposition not available."
+        if decomposition is not None:
+            match = decomposition[decomposition["building"] == building]
+            if not match.empty:
+                found = match.iloc[0]
+                if bool(found["identifiable"]):
+                    cooling_label = f"{found['weather_share_pct']:.1f}%"
+                    cooling_help = (
+                        "Of the power drawn while nearly empty, the share explained "
+                        f"by outdoor temperature. Cooling starts around "
+                        f"{found['base_c']:.0f} C in this building. The rest is "
+                        "drawn regardless of the weather."
+                    )
+                else:
+                    cooling_label = "N/A"
+                    cooling_help = str(found["reason"])
+        cooling_card.metric("Cooling share at low occupancy", cooling_label, help=cooling_help)
 
-# ---------------------------------------------------------------------------
-# Main chart -- stacked panels sharing a time axis, never shared y-axes
-# ---------------------------------------------------------------------------
-st.subheader("Power and occupancy" + (", with outdoor temperature" if show_weather else ""))
-
-if window.empty:
-    st.info("No data in the selected range.")
-else:
-    if show_weather:
-        fig, ax_p, ax_o, ax_t = viz.power_occupancy_weather_panels(figsize=(13, 7))
     else:
-        fig, ax_p, ax_o = viz.power_occupancy_panels(figsize=(13, 5.5))
-        ax_t = None
+        st.info("Full-period estimates are unavailable for this building.")
 
-    ax_p.plot(window.index, window["power_w"] / 1000, color=viz.INK,
-              linewidth=1.3, label="actual power")
-    if show_expected:
-        ax_p.plot(window.index, window["expected_w"] / 1000,
-                  color=viz.CATEGORICAL[0], linewidth=1.2, alpha=0.9,
-                  label="expected (time + occupancy)")
-
-    for band, colour, size in (("WARNING", viz.STATUS["WARNING"], 12),
-                               ("ANOMALY", viz.STATUS["ANOMALY"], 22)):
-        hits = window[window["band"] == band]
-        if not hits.empty:
-            ax_p.scatter(hits.index, hits["power_w"] / 1000, s=size,
-                         color=colour, zorder=4, label=band.title(),
-                         edgecolors="none")
-
-    if show_low_occ:
-        ax_p.fill_between(window.index, 0, 1,
-                          where=window["low_occupancy"],
-                          transform=ax_p.get_xaxis_transform(),
-                          color=viz.INK_MUTED, alpha=0.10, linewidth=0,
-                          step="mid")
-
-    ax_p.set_title(f"{building.replace('_', ' ')}   {start} to {end}")
-    ax_p.legend(ncol=4, loc="upper left", fontsize=8)
-
-    ax_o.plot(window.index, window["occupancy"], color=viz.CATEGORICAL[2],
-              linewidth=1.2)
-    threshold_row = row.iloc[0]["threshold"] if not row.empty else None
-    if threshold_row is not None:
-        ax_o.axhline(threshold_row, color=viz.INK_MUTED, linestyle="--",
-                     linewidth=1)
-
-    bottom = ax_o
-    if ax_t is not None:
-        ax_t.plot(window.index, window["temp_c"], color=viz.CATEGORICAL[1],
-                  linewidth=1.2)
-        # Mark where cooling starts for this building, so the panel shows not
-        # just how hot it was but whether it was hot enough to matter here.
+    st.subheader("Power and occupancy")
+    if date_range:
+        st.caption(f"Selected window · {start:%d %b %Y} – {end:%d %b %Y}")
+    if not date_range:
+        st.info("Select a date to view the building timeline.")
+    elif window.empty:
+        st.info("No data in the selected range.")
+    else:
+        base_c = None
         if decomposition is not None:
             match = decomposition[decomposition["building"] == building]
             if not match.empty and pd.notna(match.iloc[0]["base_c"]):
-                base = float(match.iloc[0]["base_c"])
-                ax_t.axhline(base, color=viz.INK_MUTED, linestyle="--",
-                             linewidth=1)
-                # Anchored to the line in data coordinates, so the label
-                # travels with it instead of landing on the panel floor.
-                ax_t.annotate(
-                    f"cooling starts ~{base:.0f} C", xy=(0.01, base),
-                    xycoords=("axes fraction", "data"),
-                    xytext=(0, 3), textcoords="offset points",
-                    va="bottom", fontsize=8, color=viz.INK_MUTED)
-        bottom = ax_t
-        plt.setp(ax_o.get_xticklabels(), visible=False)
+                base_c = float(match.iloc[0]["base_c"])
 
-    plt.setp(bottom.get_xticklabels(), rotation=20, ha="right")
-    st.pyplot(fig, width="stretch")
-    plt.close(fig)
+        chart, stride = charts.timeline(
+            window,
+            show_expected=show_expected,
+            show_low_occ=show_low_occ,
+            show_weather=show_weather,
+            threshold=row.iloc[0]["threshold"] if not row.empty else None,
+            base_c=base_c,
+        )
+        with st.container(key="timeline_plot"):
+            st.altair_chart(chart, width="stretch")
 
-    st.caption(
-        "Stacked panels rather than shared y-axes: watts, people and degrees "
-        "are different quantities, and putting them on one axis would invent "
-        "relationships that are not in the data. Shaded columns are "
-        "low-occupancy intervals; the dashed line on the occupancy panel is the "
-        "threshold, and on the temperature panel it is where this building "
-        "starts cooling. Temperature is Delhi airport METAR, about 25 km from "
-        "campus -- a proxy, not campus weather."
-    )
+        chart_notes = [
+            "Drag to pan, scroll to zoom, hover for the readings — all three "
+            "panels move together.",
+            "Occupancy counts WiFi-associated devices. Its dashed line marks the "
+            "low-occupancy threshold.",
+        ]
+        if show_low_occ:
+            chart_notes.append("Shading marks low-occupancy intervals.")
+        if show_weather:
+            chart_notes.append("Temperature comes from Delhi airport, about 25 km from campus.")
+        if stride > 1:
+            chart_notes.append(
+                f"The lines show every {stride}th reading so a long window stays "
+                "responsive; anomaly markers are drawn in full."
+            )
+        st.caption(" ".join(chart_notes))
 
-    window_rate = 100 * float(window["band"].eq("ANOMALY").mean())
-    overall_rate = 100 * float(data["band"].eq("ANOMALY").mean())
+        window_rate = 100 * float(window["band"].eq("ANOMALY").mean())
+        overall_rate = 100 * float(data["band"].eq("ANOMALY").mean())
 
-    summary = st.columns(4)
-    summary[0].metric("Intervals shown", f"{len(window):,}")
-    summary[1].metric(
-        "Flagged ANOMALY",
-        f"{int(window['band'].eq('ANOMALY').sum()):,}",
-        delta=f"{window_rate:.1f}% vs {overall_rate:.1f}% overall",
-        delta_color="off",
-        help="Share of intervals flagged in this window, against the share "
-             "across this building's whole record.",
-    )
-    summary[2].metric("Low-occupancy intervals",
-                      f"{int(window['low_occupancy'].sum()):,}")
-    if show_weather and window["temp_c"].notna().any():
-        summary[3].metric(
-            "Temperature in window",
-            f"{window['temp_c'].mean():.0f} C avg",
-            delta=f"{window['temp_c'].min():.0f} to {window['temp_c'].max():.0f} C",
+        with st.container(key="window_metrics"):
+            summary = st.columns(4)
+        summary[0].metric("Intervals shown", f"{len(window):,}")
+        summary[1].metric(
+            "Anomaly flags",
+            f"{int(window['band'].eq('ANOMALY').sum()):,}",
+            delta=f"{window_rate:.1f}% vs {overall_rate:.1f}% overall",
             delta_color="off",
+            help="Share of intervals flagged in this window, against the share "
+                 "across this building's whole record.",
         )
-    else:
-        summary[3].metric("Energy in window",
-                          f"{window['power_w'].sum() / 1000 * (10 / 60):,.0f} kWh")
+        summary[2].metric("Low-occupancy intervals",
+                          f"{int(window['low_occupancy'].sum()):,}")
+        if show_weather and window["temp_c"].notna().any():
+            summary[3].metric(
+                "Temperature in window",
+                f"{window['temp_c'].mean():.0f} °C avg",
+                delta=f"{window['temp_c'].min():.0f} to {window['temp_c'].max():.0f} C",
+                delta_color="off",
+            )
+        else:
+            summary[3].metric("Energy in window",
+                              f"{window['power_w'].sum() / 1000 * (10 / 60):,.0f} kWh")
 
-    # If this window is flagging far more than the building normally does, say
-    # why rather than letting the reader assume the building is on fire.
-    if overall_rate > 0 and window_rate > max(3 * overall_rate, 5.0):
-        st.warning(
-            f"**This window flags {window_rate:.0f}% of intervals against "
-            f"{overall_rate:.1f}% across the whole record — that is the model "
-            "ageing, not a fault.** These models are fitted on 2014–2016, and "
-            "campus consumption grew 32–48% over the record. From around August "
-            "2017 the Academic building also began drawing power in the small "
-            "hours, and a fixed historical baseline re-reports that same change "
-            "every day. Section 9 of the report covers it; a deployed detector "
-            "would need periodic refitting.",
-            icon="📈",
-        )
+        # If this window is flagging far more than the building normally does, say
+        # why rather than letting the reader assume the building is on fire.
+        if overall_rate > 0 and window_rate > max(3 * overall_rate, 5.0):
+            st.warning(
+                f"**This window flags {window_rate:.0f}% of intervals against "
+                f"{overall_rate:.1f}% across the whole record — that is the model "
+                "ageing, not a fault.** These models are fitted on 2014–2016, and "
+                "campus consumption grew 32–48% over the record. From around August "
+                "2017 the Academic building also began drawing power in the small "
+                "hours, and a fixed historical baseline re-reports that same change "
+                "every day. Section 9 of the report covers it; a deployed detector "
+                "would need periodic refitting.",
+                icon="📈",
+            )
 
-# ---------------------------------------------------------------------------
-# Sensitivity curve
-# ---------------------------------------------------------------------------
-st.subheader("How much does the answer depend on the threshold?")
+with lab:
+    ml_lab.render(building, data, window, start, end, results)
 
-sensitivity = results.get("sensitivity")
-if sensitivity is not None:
-    fig, ax = plt.subplots(figsize=(11, 4))
-    for name, group in sensitivity.groupby("building"):
-        is_current = name == building
-        ax.plot(
-            100 * group["fraction_of_p95"], group["share_pct"],
-            color=viz.color_for(name) if is_current else "#d8d7d1",
-            linewidth=2.4 if is_current else 1.2,
-            zorder=3 if is_current else 1,
-            label=name.replace("_", " ") if is_current else None,
-        )
-    ax.axvline(100 * C.LOW_OCC_FRACTION, color=viz.STATUS["ANOMALY"],
-               linestyle="--", linewidth=1.3)
-    ax.annotate("threshold used in the report",
-                xy=(100 * C.LOW_OCC_FRACTION, ax.get_ylim()[1] * 0.9),
-                xytext=(6, 0), textcoords="offset points", fontsize=8,
-                color=viz.STATUS["ANOMALY"])
-    ax.set_xlabel("Threshold as % of the building's 95th-percentile occupancy")
-    ax.set_ylabel("% of energy used at or below the threshold")
-    ax.set_title(f"{building.replace('_', ' ')} highlighted against the other buildings")
-    ax.legend(loc="upper left", fontsize=9)
-    st.pyplot(fig, width="stretch")
-    plt.close(fig)
-    st.caption(
-        "The headline uses 5%. This curve shows what every other threshold from "
-        "0% to 20% would have given, so the finding can be judged independently "
-        "of that choice."
-    )
+with reference:
+    formulas.render(building, results)
 
-# ---------------------------------------------------------------------------
-# Reference tables
-# ---------------------------------------------------------------------------
-with st.expander("Headline table -- all buildings"):
-    if not headline.empty:
-        st.dataframe(headline, width="stretch", hide_index=True)
+with comparisons:
+    st.subheader("Low-occupancy threshold sensitivity")
 
-with st.expander("Does occupancy help an anomaly detector?"):
-    detectors = results.get("detectors")
-    if detectors is not None:
-        st.dataframe(detectors, width="stretch", hide_index=True)
+    sensitivity = results.get("sensitivity")
+    if sensitivity is not None:
+        with st.container(key="threshold_plot"):
+            st.altair_chart(
+                charts.sensitivity(sensitivity, building, C.LOW_OCC_FRACTION),
+                width="stretch",
+            )
         st.caption(
-            "Detector T uses time only; Detector O adds occupancy. All five fair "
-            "comparisons favour O, by one to three percentage points each, with "
-            "the largest gains on the waste anomalies. The anomalies used to "
-            "score them were SYNTHETIC, injected with a fixed seed purely to "
-            "create known labels."
+            "The headline uses 5%. This curve shows what every other threshold from "
+            "0% to 20% would have given, so the finding can be judged independently "
+            "of that choice. The selected building is picked out; the rest stay in "
+            "grey because the point is that the ranking does not move. Hover any "
+            "line to read it, drag to pan, scroll to zoom."
         )
 
-with st.expander("Comparison with published figures"):
-    published = results.get("published")
-    if published is not None:
-        st.dataframe(published, width="stretch", hide_index=True)
-        st.caption(
-            "Applying Masoso & Grobler's clock-based definition to this data "
-            "gives 55.2% for the Academic building and 55.0% for the Library, "
-            "against their published 56%."
-        )
+    with st.expander("Full-period results by building"):
+        if not headline.empty:
+            st.dataframe(headline, width="stretch", hide_index=True)
 
-with st.expander("How much of the waste is cooling? (Phase 8)", expanded=True):
-    if decomposition is not None:
-        st.dataframe(decomposition, width="stretch", hide_index=True)
-        st.caption(
-            "Within low-occupancy intervals, power is fitted against cooling "
-            "degree hours with hour-of-day controlled for. The intercept is "
-            "drawn regardless of weather (a controls problem); the slope times "
-            "the degree hours is cooling an empty building (a setpoint "
-            "problem). Where the fitted slope comes out negative the building "
-            "is shut during the hot months, so season and usage are confounded "
-            "and no split is reported."
-        )
-    response = results.get("temp_response")
-    if response is not None:
-        st.dataframe(response, width="stretch", hide_index=True)
-        st.caption(
-            "Mean power by outdoor temperature band. Cooled buildings climb; "
-            "the Lecture building falls, which is the negative control working."
-        )
+    with st.expander("Weather and cooling estimates", expanded=True):
+        if decomposition is not None:
+            st.dataframe(decomposition, width="stretch", hide_index=True)
+            st.caption(
+                "Within low-occupancy intervals, power is fitted against cooling "
+                "degree hours with hour-of-day controlled for. The intercept is "
+                "drawn regardless of weather (a controls problem); the slope times "
+                "the degree hours is cooling an empty building (a setpoint "
+                "problem). Where the fitted slope comes out negative the building "
+                "is shut during the hot months, so season and usage are confounded "
+                "and no split is reported."
+            )
+        response = results.get("temp_response")
+        if response is not None:
+            st.dataframe(response, width="stretch", hide_index=True)
+            st.caption(
+                "Mean power by outdoor temperature band. Cooled buildings climb; "
+                "the Lecture building falls, which is the negative control working."
+            )
 
-with st.expander("Data quality"):
-    quality = results.get("quality")
-    if quality is not None:
-        st.dataframe(quality, width="stretch", hide_index=True)
+with methods:
+    st.subheader("Methods & data quality")
+    with st.expander("Data coverage by building", expanded=True):
+        quality = results.get("quality")
+        if quality is not None:
+            st.dataframe(quality, width="stretch", hide_index=True)
+
+    with st.expander("Does occupancy help an anomaly detector?"):
+        detectors = results.get("detectors")
+        if detectors is not None:
+            st.dataframe(detectors, width="stretch", hide_index=True)
+            st.caption(
+                "Detector T uses time only; Detector O adds occupancy. All five fair "
+                "comparisons favour O, by one to three percentage points each, with "
+                "the largest gains on the waste anomalies. The anomalies used to "
+                "score them were SYNTHETIC, injected with a fixed seed purely to "
+                "create known labels."
+            )
+
+    with st.expander("Comparison with published figures"):
+        published = results.get("published")
+        if published is not None:
+            st.dataframe(published, width="stretch", hide_index=True)
+            st.caption(
+                "Applying Masoso & Grobler's clock-based definition to this data "
+                "gives 55.2% for the Academic building and 55.0% for the Library, "
+                "against their published 56%."
+            )
 
 st.divider()
 st.caption(
