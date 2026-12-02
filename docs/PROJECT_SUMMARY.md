@@ -6,7 +6,7 @@
 *T.Y. Computer Science, Batch K3 · MD3135 Data Science · VIT Pune*
 
 > This is the readable summary of the project. The full working document is
-> [`PROJECT_REPORT.md`](PROJECT_REPORT.md) — 14 sections, ~30,900 words, every
+> [`PROJECT_REPORT.md`](PROJECT_REPORT.md) — 14 sections, ~33,000 words, every
 > number generated from executed code. Start here; go there for the detail.
 
 ---
@@ -784,16 +784,16 @@ quietly:
 
 | Path | What it holds |
 |---|---|
-| [`PROJECT_REPORT.md`](PROJECT_REPORT.md) | The master document: 14 sections, ~30,900 words, every number generated from code |
+| [`PROJECT_REPORT.md`](PROJECT_REPORT.md) | The master document: 14 sections, ~33,000 words, every number generated from code |
 | [`README.md`](README.md) | Index: where to enter the report depending on what you want |
 | [`bugFix1.md`](bugFix1.md), [`bugFix2.md`](bugFix2.md) | The two review rounds, written up |
 | [`planning/`](planning/) | The original brief, kept unedited |
-| `notebooks/` | 9 executed notebooks — the graded artefacts |
+| `notebooks/` | 10 executed notebooks — the graded artefacts |
 | `notebooks/src_py/` | Percent-format source of each notebook |
-| `src/` | 17 analysis modules, imported by every notebook |
-| `dashboard/app.py` | The Streamlit dashboard |
-| `results/` | 50 CSV tables, including the decision log |
-| `figures/` | 47 charts, every one referenced by the report |
+| `src/` | 18 analysis modules, imported by every notebook |
+| `dashboard/` | The six-tab Streamlit dashboard |
+| `results/` | 55 CSV tables, including the decision log |
+| `figures/` | 49 charts, every one referenced by the report |
 | `tools/` | Data fetch, derived-cache fetch, notebook build-and-run, the no-data guard |
 | `tests/` | 89 synthetic regression tests — each pins a bug that happened or an invariant the report rests on |
 | `colab/SMARTGRID_X.ipynb` | Runs the whole project on a free Colab runtime |

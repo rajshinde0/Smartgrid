@@ -27,7 +27,7 @@ repo and fetches what that phase needs, and does nothing outside Colab:
 | 1 Data preparation | [open](https://colab.research.google.com/github/rajshinde0/Smartgrid/blob/main/notebooks/01_data_prep.ipynb) | 6 Anomaly experiment | [open](https://colab.research.google.com/github/rajshinde0/Smartgrid/blob/main/notebooks/06_anomaly.ipynb) |
 | 2 Statistics and EDA | [open](https://colab.research.google.com/github/rajshinde0/Smartgrid/blob/main/notebooks/02_stats_eda.ipynb) | 7 Delivery | [open](https://colab.research.google.com/github/rajshinde0/Smartgrid/blob/main/notebooks/07_final.ipynb) |
 | 3 PCA | [open](https://colab.research.google.com/github/rajshinde0/Smartgrid/blob/main/notebooks/03_pca.ipynb) | 8 Weather | [open](https://colab.research.google.com/github/rajshinde0/Smartgrid/blob/main/notebooks/08_weather.ipynb) |
-| 4 Regression | [open](https://colab.research.google.com/github/rajshinde0/Smartgrid/blob/main/notebooks/04_regression.ipynb) | | |
+| 4 Regression | [open](https://colab.research.google.com/github/rajshinde0/Smartgrid/blob/main/notebooks/04_regression.ipynb) | 9 Waste forecasting | [open](https://colab.research.google.com/github/rajshinde0/Smartgrid/blob/main/notebooks/09_forecast.ipynb) |
 
 Phases 0 and 1 fetch the raw 1.6 GB; the rest fetch Phase 1's saved output and
 start immediately.
@@ -43,7 +43,7 @@ buildings with WiFi-derived occupancy counts, and ask three questions:
 
 > **Start with [`docs/PROJECT_SUMMARY.md`](docs/PROJECT_SUMMARY.md)** — the whole
 > project in about 5,800 words, figures included. The full working document is
-> [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md) (~30,900 words, every number
+> [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md) (~33,000 words, every number
 > generated from code). Both are designed to be read on their own; you do not
 > need to open the notebooks to follow either.
 
@@ -113,7 +113,7 @@ embarrasses the method is how an analysis becomes dishonest.
 │   ├── 00_explore.ipynb        # the executed notebooks: the graded artefacts
 │   ├── 01_data_prep.ipynb      #   00 profile · 01 build · 02 stats · 03 PCA
 │   ├── ...                     #   04 regression · 05 waste · 06 anomaly
-│   ├── 08_weather.ipynb        #   07 report · 08 weather
+│   ├── 09_forecast.ipynb       #   07 report · 08 weather · 09 forecast
 │   └── src_py/                 # percent-format source of each notebook
 │
 ├── src/                        # reusable logic, imported by every notebook
@@ -150,8 +150,8 @@ embarrasses the method is how an analysis becomes dishonest.
 │   ├── bugFix1.md, bugFix2.md  # two rounds of code review, written up
 │   └── planning/               # the original brief, kept unedited
 ├── tools/                      # fetch data + cache, build+execute, leak guard
-├── results/                    # 50 CSV tables the report and dashboard read
-├── figures/                    # all 47 charts used in the report
+├── results/                    # 55 CSV tables the report and dashboard read
+├── figures/                    # all 49 charts used in the report
 ├── data/                       # parquet + weather cache — generated, not committed
 └── progress.md                 # running log: done / found / next
 ```
@@ -195,7 +195,7 @@ Run them in order; each one caches its outputs so later phases are fast.
 python tools/build_and_run.py 00_explore
 python tools/build_and_run.py 01_data_prep
 ...
-python tools/build_and_run.py 08_weather
+python tools/build_and_run.py 09_forecast
 ```
 
 `tools/build_and_run.py` converts the percent-format source in

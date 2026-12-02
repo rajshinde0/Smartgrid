@@ -21,7 +21,7 @@ it draws the headline chart and the architecture diagram natively instead.
 
 ## The report
 
-**[`PROJECT_REPORT.md`](PROJECT_REPORT.md)** — the master document, ~30,900
+**[`PROJECT_REPORT.md`](PROJECT_REPORT.md)** — the master document, ~33,000
 words in 14 sections plus an appendix. Everything the summary states, with the
 workings.
 
@@ -85,7 +85,7 @@ occupancy cutoff, and the data forced a per-building relative one.
   what was done, what was found, what is next.
 - **[`../README.md`](../README.md)** — setup, how to run the notebooks, the
   rules the project follows.
-- **`../results/`** — 50 CSV tables, the machine-readable form of everything in
+- **`../results/`** — 55 CSV tables, the machine-readable form of everything in
   §6 and §8. `decision_log.csv` is §7.
 - **`../figures/`** — all 49 figures. Every one is referenced by the report, and
   `07_final.ipynb` fails if a reference is ever broken.
