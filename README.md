@@ -239,8 +239,11 @@ streamlit run dashboard/app.py
 
 Pick a building and a date range to get power, occupancy and outdoor temperature
 on one shared clock, with anomalies flagged and low-occupancy periods shaded.
-It reads the saved parquet and `results/` tables, and retrains nothing — so
-every number on screen matches the report exactly.
+The overview and published comparisons use saved project results. Open
+**Machine Learning Lab** to estimate power from a WiFi device count, compare
+six published models, or inspect flagged timestamps. Under **Train live**,
+fit an occupancy-only linear regression or random forest on the saved training
+partition. Live scores use the later test partition and stay in the browser session.
 
 If the parquet files are missing:
 
@@ -285,7 +288,7 @@ precisely because it moved none.
   asserts that none remain.
 - **Never load all 1.6 GB at once.** One meter at a time, in chunks, cached to
   10-minute parquet and reused.
-- **Every judgement call is logged.** Section 7 of the report is a 49-row
+- **Every judgement call is logged.** Section 7 of the report is a 51-row
   decision log: the options considered, the one chosen, why, and what it did to
   the results — including the decisions that made a finding smaller.
 - **Notebooks are committed only after they execute cleanly end to end.**

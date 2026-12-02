@@ -40,8 +40,8 @@ One thing was found without being looked for: **campus consumption grew 32–48%
 between 2014 and 2017.**
 
 The project is 9 executed notebooks, 17 analysis modules, 47 figures, 50 result
-tables, a 49-row decision log and a 30,900-word report, with a Streamlit
-dashboard over the top.
+tables, a 51-row decision log, 80 regression tests and a 31,500-word report,
+with a five-tab Streamlit dashboard over the top.
 
 ---
 
@@ -493,7 +493,7 @@ diagram because it imports nothing from the package.
 
 ## The decision log
 
-Section 7 of the report is a **49-row table**, one row per judgement call, with
+Section 7 of the report is a **51-row table**, one row per judgement call, with
 columns for the options considered, the one chosen, the reason, and the effect
 on the results. It is generated from the notebooks like everything else, so a
 decision is recorded where it is made rather than remembered afterwards.
@@ -623,14 +623,30 @@ what any other building does.
 
 ## The dashboard
 
-`streamlit run dashboard/app.py`. Pick a building and a date range, and get
-power, occupancy and outdoor temperature on one shared clock, with anomalies
-flagged and low-occupancy periods shaded.
+`streamlit run dashboard/app.py`. Five tabs: **Overview**, **Machine Learning
+Lab**, **Formulas**, **Building comparisons**, and **Methods & data quality**.
 
-**It retrains nothing.** Every model is fitted in the notebooks; the dashboard
-reads saved parquet files and the result CSVs, then filters and draws. Refitting
-live would be slow during a demonstration and — worse — would let the numbers on
-screen drift away from the numbers in the report.
+Pick a building and a date range and the Overview gives power, occupancy and
+outdoor temperature on one shared clock, with anomalies flagged and
+low-occupancy periods shaded. The charts are interactive — drag to pan, scroll
+to zoom, hover for the readings, and all three panels move together.
+
+**Published figures are never recomputed.** Everything the dashboard reports as
+a finding comes from the saved parquet and the result CSVs written by the
+notebooks, so nothing on screen can drift away from the report.
+
+**The Machine Learning Lab is the one place that fits anything**, and it is kept
+deliberately separate. *Predict & compare* reads the published Model A
+coefficients and the published model scores — no refitting. *Train live* fits a
+new occupancy-only linear regression or random forest on the saved training
+partition and scores it on the later test partition; those results are labelled
+as live, held in the browser session, and written nowhere. *Investigate
+anomalies* walks the flagged timestamps and shows each one against its expected
+power. Nothing in `dashboard/` writes to `results/` or `data/` at all.
+
+The **Formulas** tab carries the arithmetic behind each number in LaTeX, with
+the building's own coefficients substituted in, so a reader can follow a
+prediction end to end rather than taking it on trust.
 
 Three choices worth naming:
 
@@ -728,7 +744,7 @@ quietly:
 | `results/` | 50 CSV tables, including the decision log |
 | `figures/` | 47 charts, every one referenced by the report |
 | `tools/` | Data fetch, derived-cache fetch, notebook build-and-run, the no-data guard |
-| `tests/` | 78 synthetic regression tests — each pins a bug that happened or an invariant the report rests on |
+| `tests/` | 80 synthetic regression tests — each pins a bug that happened or an invariant the report rests on |
 | `colab/SMARTGRID_X.ipynb` | Runs the whole project on a free Colab runtime |
 | `progress.md` | Running log: done, found, next |
 

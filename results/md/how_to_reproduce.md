@@ -7,7 +7,7 @@ python -m pip install -r requirements.txt
 python -m ipykernel install --user --name python3
 ```
 
-Built and tested on **Python 3.14.3**, Windows 11. The pinned versions in
+Built and tested on **Python 3.14.10**, Windows 11. The pinned versions in
 `requirements.txt` were read from the environment the notebooks were actually
 executed in, not typed by hand.
 

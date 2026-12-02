@@ -923,6 +923,29 @@ report.log_decision(
                       "fail is decoration.",
 )
 
+report.log_decision(
+    id="D07-07", phase="7",
+    decision="Letting the dashboard fit models, after D07-01 forbade it",
+    options_considered="Keep the dashboard strictly read-only as D07-01 decided; "
+                       "let it refit the published models on demand; add a "
+                       "separate lab that fits its own models and never touches "
+                       "the published ones",
+    chosen="A Machine Learning Lab that fits its own occupancy-only models in "
+           "the browser session, beside published figures that are still read "
+           "from saved output and never recomputed",
+    reason="D07-01's worry was specific: a dashboard that refits could let the "
+           "numbers on screen drift away from the report. That worry applies to "
+           "the *published* figures, not to a clearly-labelled experiment. "
+           "Teaching value was the other side -- being able to fit a model and "
+           "watch it score is worth more than a page of static tables, and the "
+           "course asks for it. So the two are separated rather than traded off.",
+    effect_on_results="None on any published number, and that is enforced rather "
+                      "than trusted: nothing under dashboard/ writes to results/ "
+                      "or data/. Live fits are session-only and labelled as such. "
+                      "D07-01 stands for everything the dashboard reports as a "
+                      "finding; this entry records where it no longer holds.",
+)
+
 report.publish_decision_log()
 
 # %% [markdown]
